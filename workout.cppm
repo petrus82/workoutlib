@@ -235,7 +235,7 @@ public:
                    std::span<const std::size_t> path) noexcept
       -> std::expected<
           std::conditional_t<
-              std::is_const_v<std::remove_cvref_t<decltype (self)>>,
+              std::is_const_v<std::remove_reference_t<decltype (self)>>,
               const Interval *, Interval *>,
           std::string>
   {
