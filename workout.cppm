@@ -219,6 +219,53 @@ public:
   auto getIntervals () const { return std::span{ m_intervals }; }
 
   /**
+   * @brief Resolves an interval path to the matching interval.
+   *
+   * The path starts with a top-level interval index, followed by
+   * sub-interval indices for deeper nesting. Every step is bounds-checked;
+   * an invalid path yields an error instead of undefined behavior. Deducing
+   * this lets a single implementation serve both const and mutable access:
+   * the returned pointer's constness follows the object the method is called
+   * on, so no separate mutable or const overload is needed.
+   *
+   * @param path Top-level index followed by sub-interval indices.
+   * @return Pointer to the interval, or an error message for an invalid path.
+   */
+  auto intervalAt (this auto &&self,
+                   std::span<const std::size_t> path) noexcept
+      -> std::expected<
+          std::conditional_t<
+              std::is_const_v<std::remove_cvref_t<decltype (self)>>,
+              const Interval *, Interval *>,
+          std::string>
+  {
+    if (path.empty ())
+      {
+        return std::unexpected (std::string ("empty interval path"));
+      }
+
+    auto &intervals{ self.m_intervals };
+    if (path[0] >= intervals.size ())
+      {
+        return std::unexpected (
+            std::format ("interval {} out of range", path[0]));
+      }
+
+    auto *interval{ std::addressof (intervals.at (path[0])) };
+    for (std::size_t depth{ 1 }; depth < path.size (); ++depth)
+      {
+        auto &subIntervals{ interval->getSubIntervals () };
+        if (path[depth] >= subIntervals.size ())
+          {
+            return std::unexpected (
+                std::format ("sub-interval {} out of range", path[depth]));
+          }
+        interval = std::addressof (subIntervals.at (path[depth]));
+      }
+    return interval;
+  }
+
+  /**
    * @brief Calculates the workout's normalized power.
    *
    * NP = (Σ P⁴·t / Σt)^(1/4), where P is the interval's power in
