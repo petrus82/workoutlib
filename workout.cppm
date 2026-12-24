@@ -328,6 +328,29 @@ public:
           });
   }
 
+  /**
+   * @brief Calculates the workout's total duration.
+   *
+   * Sums the duration of every segment of the flattened interval view:
+   * parent intervals, sub-intervals and every repeated copy each count
+   * individually, mirroring the traversal the statistics use. An empty
+   * workout has a total duration of zero seconds; there is no failure
+   * case, so the result is a plain value rather than an expected.
+   *
+   * @return The total duration of all segments in seconds.
+   */
+  [[nodiscard]] std::chrono::seconds getTotalDuration () const
+  {
+    std::chrono::seconds totalDuration{ 0 };
+    // Iterate the flattened interval view so that sub-intervals and
+    // repeated blocks are counted as individual segments.
+    for (const auto &interval : *this)
+      {
+        totalDuration += interval.getDuration ();
+      }
+    return totalDuration;
+  }
+
 private:
   EXPOSE_TEST (voidReturn writeFile (FileHandlerC auto &&fileHandler,
                                      const std::filesystem::path &file) {

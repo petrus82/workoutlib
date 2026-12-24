@@ -752,6 +752,67 @@ TEST_F (TssTest, HeartRateIntervalIsRejected)
              "not heart rate intervals.");
 }
 
+/**
+ * @brief Test fixture for the total duration calculation.
+ */
+class TotalDurationTest : public ::testing::Test
+{
+protected:
+  static constexpr uint16_t fullFtpPercent{ 100 };
+  static constexpr uint16_t easyFtpPercent{ 90 };
+
+  void SetUp () override { setFtp (ftp); }
+  // TEST_F bodies live in a derived class; members must stay protected.
+  // NOLINTNEXTLINE(cppcoreguidelines-non-private-member-variables-in-classes)
+  Workout workout;
+};
+
+TEST_F (TotalDurationTest, EmptyWorkoutHasZeroDuration)
+{ EXPECT_EQ (workout.getTotalDuration (), 0s); }
+
+TEST_F (TotalDurationTest, SingleIntervalCountsItsDurationOnce)
+{
+  workout.addInterval (Interval{
+      Intensity{ fullFtpPercent, IntensityUnit::PercentFTP }, 300s });
+
+  EXPECT_EQ (workout.getTotalDuration (), 300s);
+}
+
+TEST_F (TotalDurationTest, SubIntervalsCountAsIndividualSegments)
+{
+  Interval interval{ Intensity{ fullFtpPercent, IntensityUnit::PercentFTP },
+                     600s };
+  interval.addSubInterval (Interval{
+      Intensity{ easyFtpPercent, IntensityUnit::PercentFTP }, 300s });
+  workout.addInterval (std::move (interval));
+
+  EXPECT_EQ (workout.getTotalDuration (), 900s);
+}
+
+TEST_F (TotalDurationTest, RepeatedBlocksExpandTheDuration)
+{
+  // 2 x (45 s parent with a 20 s sub-interval): the parent-sub sequence
+  // repeats twice, so 2 * (45 + 20) = 130 s.
+  Interval interval{ Intensity{ fullFtpPercent, IntensityUnit::PercentFTP },
+                     45s };
+  interval.addSubInterval (
+      Interval{ Intensity{ easyFtpPercent, IntensityUnit::PercentFTP }, 20s });
+  interval.addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
+  workout.addInterval (std::move (interval));
+
+  EXPECT_EQ (workout.getTotalDuration (), 130s);
+}
+
+TEST_F (TotalDurationTest, MultipleIntervalsSumUp)
+{
+  workout.addInterval (Interval{
+      Intensity{ fullFtpPercent, IntensityUnit::PercentFTP }, 600s });
+  workout.addInterval (Interval{
+      Intensity{ easyFtpPercent, IntensityUnit::PercentFTP }, 300s });
+
+  EXPECT_EQ (workout.getTotalDuration (), 900s);
+}
+
 TEST (WorkoutRepeat, RepeatTest)
 {
   Workout workout;
