@@ -36,11 +36,11 @@ class Interval
 public:
   Interval () = default;
 
-  explicit Interval (Intensity &&intensity,
-                     std::chrono::seconds duration) noexcept
+  template <typename T>
+    requires std::same_as<std::remove_cvref_t<T>, Intensity>
+  explicit Interval (T &&intensity, std::chrono::seconds duration) noexcept
       : m_duration (duration),
-        m_intensity (std::make_unique<Intensity> (std::move (intensity)))
-
+        m_intensity (std::make_unique<Intensity> (std::forward<T> (intensity)))
   {}
 
   ~Interval () = default;
