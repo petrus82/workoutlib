@@ -28,12 +28,10 @@ constexpr const auto secInMinute{ 60U };
  */
 void setLocale ()
 {
-  if (std::setlocale (LC_ALL, "en_US.UTF-8") == nullptr)
+  if (std::setlocale (LC_ALL, "en_US.UTF-8") == nullptr
+      && std::setlocale (LC_ALL, "C.UTF-8") == nullptr)
     {
-      if (std::setlocale (LC_ALL, "C.UTF-8") == nullptr)
-        {
-          throw std::runtime_error ("Could not set UTF-8 locale.");
-        }
+      throw std::runtime_error ("Could not set UTF-8 locale.");
     }
 }
 
@@ -56,8 +54,10 @@ export std::wstring sv2wstring (std::string_view utf8String)
   setLocale ();
   std::wstring wide_string (utf8String.size (), L'\0');
 
-  auto len{ std::mbstowcs (wide_string.data (), utf8String.data (),
-                           utf8String.size ()) };
+  auto len{
+    std::mbstowcs (wide_string.data (), utf8String.data (),
+                   utf8String.size ()),
+  };
   if (len == static_cast<std::size_t> (-1))
     {
       throw std::runtime_error (
@@ -86,8 +86,10 @@ export std::string wstring2string (std::wstring wideString)
 
   std::string result (wideString.size () * bufferMargin, '\0');
 
-  auto len{ std::wcstombs (result.data (), wideString.data (),
-                           wideString.size () * bufferMargin) };
+  auto len{
+    std::wcstombs (result.data (), wideString.data (),
+                   wideString.size () * bufferMargin),
+  };
   if (len == static_cast<std::size_t> (-1))
     {
       throw std::runtime_error ("Cannot convert to utf-8 string.");
@@ -350,7 +352,7 @@ public:
 
   struct Listener : public fit::MesgListener
   {
-    Listener (FitHandler *outer) : m_outer (outer) {}
+    explicit Listener (FitHandler *outer) : m_outer (outer) {}
 
     void OnMesg (fit::Mesg &mesg) override
     {
@@ -426,8 +428,9 @@ public:
           // Get the first interval to repeat from:
           // - Start at the first interval and loop until Interval.index ==
           // msg.duration_value(), which is the index from which to repeat from
-          auto repeat_from{ static_cast<std::ptrdiff_t> (
-              msg.GetDurationValue ()) };
+          auto repeat_from{
+            static_cast<std::ptrdiff_t> (msg.GetDurationValue ()),
+          };
 
           // Currently the m_intervals vector holds the parent interval at
           // position 0. All following intervals will be subIntervals of this
@@ -474,7 +477,8 @@ public:
               .begin = repeat_from - 1,
               .end
               = static_cast<std::ptrdiff_t> (m_outer->m_intervals.size () - 1),
-              .times = repeats });
+              .times = repeats,
+          });
 
           // This is not very elegant from a design perspective, but returning
           // an empty interval would cause trouble. An alternative would be to
@@ -484,15 +488,17 @@ public:
         }
       if (msg.IsCustomTargetPowerLowValid () == FIT_TRUE)
         {
-          auto intensityLow{ static_cast<uint16_t> (
-              msg.GetCustomTargetPowerLow ()) };
+          auto intensityLow{
+            static_cast<uint16_t> (msg.GetCustomTargetPowerLow ()),
+          };
           applyIntensity (interval, intensityLow, IntensityUnit::Watts,
                           Level::Low);
         }
       if (msg.IsCustomTargetPowerHighValid () == FIT_TRUE)
         {
-          auto intensityHigh{ static_cast<uint16_t> (
-              msg.GetCustomTargetPowerHigh ()) };
+          auto intensityHigh{
+            static_cast<uint16_t> (msg.GetCustomTargetPowerHigh ()),
+          };
           applyIntensity (interval, intensityHigh, IntensityUnit::Watts,
                           Level::High);
         }

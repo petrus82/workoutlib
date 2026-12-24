@@ -34,7 +34,7 @@ getTokenSection (std::string_view fileData, std::string_view beginToken,
                  std::string_view endToken = "")
 {
   std::size_t beginIdx{ fileData.find (beginToken) };
-  std::size_t endIdx;
+  std::size_t endIdx{ 0 };
   TokenSection tokenSections{};
   if (beginIdx != std::string_view::npos)
     {
@@ -220,104 +220,95 @@ public:
   voidReturn readFile ()
   {
     return
-        [this] ()
-            -> voidReturn
+        [this]
+        -> voidReturn
     // Check file
-                 { return checkFile (); }()
-                     .and_then (
-                         // Check if it is a valid textfile
-                         [this] () -> voidReturn
+             { return checkFile (); }()
+                 .and_then (
+                     // Check if it is a valid textfile
+                     [this] -> voidReturn
+                       {
+                         if (std::filesystem::file_size (m_file) > MaxFileSize)
                            {
-                             if (std::filesystem::file_size (m_file)
-                                 > MaxFileSize)
-                               {
-                                 return std::unexpected (std::format (
-                                     "The filesize of {} is above the "
-                                     "filesize limit of 1 "
-                                     "MB ({} bytes).",
-                                     m_file.filename ().string (),
-                                     MaxFileSize));
-                               }
-                             return {};
-                           })
-                     .and_then (
-                         // Read file content into string
-                         [this] () -> voidReturn
+                             return std::unexpected (std::format (
+                                 "The filesize of {} is above the "
+                                 "filesize limit of 1 "
+                                 "MB ({} bytes).",
+                                 m_file.filename ().string (), MaxFileSize));
+                           }
+                         return {};
+                       })
+                 .and_then (
+                     // Read file content into string
+                     [this] -> voidReturn
+                       {
+                         m_fileContent = { std::istreambuf_iterator<char> (
+                                               m_inputstream),
+                                           std::istreambuf_iterator<char> () };
+                         if (m_fileContent.empty ())
                            {
-                             m_fileContent = {
-                               std::istreambuf_iterator<char> (m_inputstream),
-                               std::istreambuf_iterator<char> ()
-                             };
-                             if (m_fileContent.empty ())
-                               {
-                                 return std::unexpected (std::format (
-                                     "Cannot read file {}.",
-                                     m_file.filename ().string ()));
-                               }
-                             return {};
-                           })
-                     .and_then (
-                         // get workout section
-                         [this] ()
-                             -> std::expected<std::string_view, std::string>
+                             return std::unexpected (
+                                 std::format ("Cannot read file {}.",
+                                              m_file.filename ().string ()));
+                           }
+                         return {};
+                       })
+                 .and_then (
+                     // get workout section
+                     [this] -> std::expected<std::string_view, std::string>
+                       {
+                         auto workoutSection{
+                           getTokenSection (m_fileContent,
+                                            fileFormat.headerStart,
+                                            fileFormat.headerEnd),
+                         };
+                         if (!workoutSection)
                            {
-                             auto workoutSection{
-                               getTokenSection (m_fileContent,
-                                                fileFormat.headerStart,
-                                                fileFormat.headerEnd),
-                             };
-                             if (!workoutSection)
-                               {
-                                 return std::unexpected (
-                                     workoutSection.error ());
-                               }
-                             return workoutSection;
-                           })
-                     .and_then (
-                         // Extract workout name and notes from workout section
-                         [this] (std::string_view workoutSection)
-                           { return getFileHeader (workoutSection); })
-                     .and_then (
-                         // get interval sections
-                         [this] ()
-                             -> std::expected<std::string_view, std::string>
+                             return std::unexpected (workoutSection.error ());
+                           }
+                         return workoutSection;
+                       })
+                 .and_then (
+                     // Extract workout name and notes from workout section
+                     [this] (std::string_view workoutSection)
+                       { return getFileHeader (workoutSection); })
+                 .and_then (
+                     // get interval sections
+                     [this] -> std::expected<std::string_view, std::string>
+                       {
+                         auto intervals{
+                           getTokenSection (m_fileContent,
+                                            fileFormat.intervalTokenBegin,
+                                            fileFormat.intervalTokenEnd),
+                         };
+                         if (!intervals)
                            {
-                             auto intervals{
-                               getTokenSection (m_fileContent,
-                                                fileFormat.intervalTokenBegin,
-                                                fileFormat.intervalTokenEnd),
-                             };
-                             if (!intervals)
-                               {
-                                 return std::unexpected (intervals.error ());
-                               }
+                             return std::unexpected (intervals.error ());
+                           }
 
-                             return { intervals };
-                           })
-                     .and_then (
-                         [this] (
-                             std::string_view intervalSection) -> voidReturn
+                         return { intervals };
+                       })
+                 .and_then (
+                     [this] (std::string_view intervalSection) -> voidReturn
+                       {
+                         if (intervalSection.empty ())
                            {
-                             if (intervalSection.empty ())
+                             return std::unexpected (
+                                 "No interval sections found.");
+                           }
+                         auto intervals{
+                           getIntervalStrings (intervalSection),
+                         };
+                         if (intervals)
+                           {
+                             for (auto &interval : *intervals)
                                {
-                                 return std::unexpected (
-                                     "No interval sections found.");
+                                 addInterval (std::move (interval));
                                }
-                             if (auto intervals{
-                                     getIntervalStrings (intervalSection) };
-                                 intervals)
-                               {
-                                 for (auto &interval : *intervals)
-                                   {
-                                     addInterval (std::move (interval));
-                                   }
-                                 return {};
-                               }
-                             else
-                               {
-                                 return std::unexpected (intervals.error ());
-                               }
-                           });
+                             return {};
+                           }
+                         return std::unexpected (intervals.error ());
+                       });
   }
   void addInterval (Interval &&interval)
   { m_intervals.emplace_back (std::move (interval)); }
@@ -808,7 +799,6 @@ public:
         int endTime{ std::stoi (end) };
         auto duration = std::chrono::duration_cast<std::chrono::seconds> (
             std::chrono::minutes (endTime - startTime));
-        startTime = endTime;
         return duration;
       }
     catch (std::exception e)

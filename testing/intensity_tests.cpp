@@ -11,6 +11,10 @@ using namespace Workouts;
 class IntensityTest : public ::testing::Test
 {
 protected:
+  // Athlete parameters applied by SetUp()
+  static constexpr const uint16_t ftp{ 300 };
+  static constexpr const uint8_t maxHeartRate{ 200 };
+
   // Power
   static constexpr const uint16_t powerLow{ 162 };
   static constexpr const uint16_t powerHigh{ 228 };
@@ -36,12 +40,22 @@ protected:
   static constexpr const HRZ heartRateZone{ HRZ::H4 };
   static constexpr const IntensityPair hrPair{ hrLow, hrHigh };
 
+  // PercentMaxHR boundary pairs of the heart rate zones H1..H5
+  static constexpr const IntensityPair hrZone1Bounds{ 50, 60 };
+  static constexpr const IntensityPair hrZone2Bounds{ 61, 70 };
+  static constexpr const IntensityPair hrZone3Bounds{ 71, 80 };
+  static constexpr const IntensityPair hrZone4Bounds{ 81, 90 };
+  static constexpr const IntensityPair hrZone5Bounds{ 91, 100 };
+
+  // TEST_F bodies are compiled inside classes derived from this fixture,
+  // so fixture members must stay protected.
+  // NOLINTNEXTLINE(cppcoreguidelines-non-private-member-variables-in-classes)
   std::unique_ptr<Intensity> m_intensity;
 
   void SetUp () override
   {
-    setFtp (300);
-    setMaxHeartRate (200);
+    setFtp (ftp);
+    setMaxHeartRate (maxHeartRate);
   }
 };
 
@@ -404,13 +418,21 @@ TEST_F (IntensityTest, HRZoneFromPercentMaxHRTests)
     {
       FAIL () << retVal.error ();
     }
+}
 
+TEST_F (IntensityTest, HRZoneSetTargetTests)
+{
+  m_intensity = std::make_unique<Intensity> (
+      IntensityPair{ lowRelHR, highRelHR }, IntensityUnit::PercentMaxHR);
   // Check Zone values
   m_intensity->setTarget (HRZ::H3, IntensityUnit::HeartRateZone, Level::Low);
   m_intensity->setTarget (HRZ::H3, IntensityUnit::HeartRateZone, Level::High);
   EXPECT_EQ (m_intensity->getHeartRateZone (Level::Low), HRZ::H3);
   EXPECT_EQ (m_intensity->getHeartRateZone (Level::High), HRZ::H3);
+}
 
+TEST_F (IntensityTest, HRZoneFromHeartRateBPMTests)
+{
   // Check absolute Values to Zones
   m_intensity = std::make_unique<Intensity> (IntensityPair{ hrLow, hrHigh },
                                              IntensityUnit::HeartRateBPM);
@@ -432,10 +454,9 @@ TEST_F (IntensityTest, HRZoneFromPercentMaxHRTests)
     }
 }
 
-TEST_F (IntensityTest, HRZoneBoundaryTests)
+TEST_F (IntensityTest, HRZoneH1BoundaryTests)
 {
-  // H1
-  m_intensity = std::make_unique<Intensity> (IntensityPair{ 50, 60 },
+  m_intensity = std::make_unique<Intensity> (hrZone1Bounds,
                                              IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
@@ -453,9 +474,11 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
     {
       FAIL () << retVal.error ();
     }
+}
 
-  // H2
-  m_intensity = std::make_unique<Intensity> (IntensityPair{ 61, 70 },
+TEST_F (IntensityTest, HRZoneH2BoundaryTests)
+{
+  m_intensity = std::make_unique<Intensity> (hrZone2Bounds,
                                              IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
@@ -473,9 +496,11 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
     {
       FAIL () << retVal.error ();
     }
+}
 
-  // H3
-  m_intensity = std::make_unique<Intensity> (IntensityPair{ 71, 80 },
+TEST_F (IntensityTest, HRZoneH3BoundaryTests)
+{
+  m_intensity = std::make_unique<Intensity> (hrZone3Bounds,
                                              IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
@@ -493,9 +518,11 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
     {
       FAIL () << retVal.error ();
     }
+}
 
-  // H4
-  m_intensity = std::make_unique<Intensity> (IntensityPair{ 81, 90 },
+TEST_F (IntensityTest, HRZoneH4BoundaryTests)
+{
+  m_intensity = std::make_unique<Intensity> (hrZone4Bounds,
                                              IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
@@ -513,9 +540,11 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
     {
       FAIL () << retVal.error ();
     }
+}
 
-  // H5
-  m_intensity = std::make_unique<Intensity> (IntensityPair{ 91, 100 },
+TEST_F (IntensityTest, HRZoneH5BoundaryTests)
+{
+  m_intensity = std::make_unique<Intensity> (hrZone5Bounds,
                                              IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
@@ -534,6 +563,7 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
       FAIL () << retVal.error ();
     }
 }
+
 TEST (EqualTests, IntensityEqualTest)
 {
   Intensity ref{ IntensityPair{ 1, 1 }, IntensityUnit::Watts };

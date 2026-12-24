@@ -188,21 +188,21 @@ public:
 
   constexpr void setNotes (std::string_view notes) { m_notes = notes; }
 
-  constexpr uint16_t getFtp () const
+  static constexpr uint16_t getFtp ()
   { return TrainingData::instance ().getFtp (); }
 
-  constexpr void setFtp (uint16_t ftp) { Workouts::setFtp (ftp); }
+  static constexpr void setFtp (uint16_t ftp) { Workouts::setFtp (ftp); }
 
-  constexpr uint8_t getMaxHeartRate () const
+  static constexpr uint8_t getMaxHeartRate ()
   { return TrainingData::instance ().getMaxHeartRate (); }
 
-  constexpr void setMaxHeartRate (uint8_t heartRate)
+  static constexpr void setMaxHeartRate (uint8_t heartRate)
   { Workouts::setMaxHeartRate (heartRate); }
 
-  constexpr uint8_t getMinHeartRate () const
+  static constexpr uint8_t getMinHeartRate ()
   { return TrainingData::instance ().getMinHeartRate (); }
 
-  constexpr void setMinHeartRate (uint8_t heartRate)
+  static constexpr void setMinHeartRate (uint8_t heartRate)
   { Workouts::setMinHeartRate (heartRate); }
 
   // The view is recalculated in cbegin because mutations inside Interval
@@ -245,22 +245,22 @@ public:
       }
 
     auto &intervals{ self.m_intervals };
-    if (path[0] >= intervals.size ())
+    if (spanAt (path, 0) >= intervals.size ())
       {
         return std::unexpected (
-            std::format ("interval {} out of range", path[0]));
+            std::format ("interval {} out of range", spanAt (path, 0)));
       }
 
-    auto *interval{ std::addressof (intervals.at (path[0])) };
+    auto *interval{ std::addressof (intervals.at (spanAt (path, 0))) };
     for (std::size_t depth{ 1 }; depth < path.size (); ++depth)
       {
         auto &subIntervals{ interval->getSubIntervals () };
-        if (path[depth] >= subIntervals.size ())
+        if (spanAt (path, depth) >= subIntervals.size ())
           {
-            return std::unexpected (
-                std::format ("sub-interval {} out of range", path[depth]));
+            return std::unexpected (std::format (
+                "sub-interval {} out of range", spanAt (path, depth)));
           }
-        interval = std::addressof (subIntervals.at (path[depth]));
+        interval = std::addressof (subIntervals.at (spanAt (path, depth)));
       }
     return interval;
   }
@@ -349,8 +349,8 @@ private:
    * @param ftp FTP used for the minimum percent check.
    * @return Nothing on success, or the error of the first failed check.
    */
-  [[nodiscard]] voidReturn checkInterval (const Interval &interval,
-                                          const PowerType ftp) const
+  [[nodiscard]] static voidReturn checkInterval (const Interval &interval,
+                                                 const PowerType ftp)
   {
     if (interval.getIntensity () == Intensity ())
       {
@@ -371,8 +371,9 @@ private:
       {
         return std::unexpected (high.error ());
       }
-    const uint32_t duration{ static_cast<uint32_t> (
-        interval.getDuration ().count ()) };
+    const uint32_t duration{
+      static_cast<uint32_t> (interval.getDuration ().count ()),
+    };
     if (low.value () > maxWatts || high.value () > maxWatts
         || duration > maxDuration)
       {
@@ -432,30 +433,35 @@ private:
           }
         const auto low{ interval.getIntensity ().getWatts (Level::Low) };
         const auto high{ interval.getIntensity ().getWatts (Level::High) };
-        const uint32_t duration{ static_cast<uint32_t> (
-            interval.getDuration ().count ()) };
+        const uint32_t duration{
+          static_cast<uint32_t> (interval.getDuration ().count ()),
+        };
         // Power raised to the fourth, weighted by the segment duration:
         // the unnormalized NP numerator.
-        sumLow += std::pow (low.value (), 4.0) * duration;
-        sumHigh += std::pow (high.value (), 4.0) * duration;
+        constexpr double powerExponent{ 4.0 };
+        sumLow += std::pow (low.value (), powerExponent) * duration;
+        sumHigh += std::pow (high.value (), powerExponent) * duration;
         totalDuration += duration;
       }
     // NP = (Σ P⁴·t / Σt)^(1/4)
     const long double npLow{ std::pow (sumLow / totalDuration, 0.25L) };
     const long double npHigh{ std::pow (sumHigh / totalDuration, 0.25L) };
     const uintType normalizedLow{ static_cast<uintType> (std::round (npLow)) };
-    const uintType normalizedHigh{ static_cast<uintType> (
-        std::round (npHigh)) };
+    const uintType normalizedHigh{
+      static_cast<uintType> (std::round (npHigh)),
+    };
     // IF = NP / FTP
     const long double ifLow{ npLow / ftp };
     const long double ifHigh{ npHigh / ftp };
     // TSS = (totalDuration · NP · IF) / (FTP · secInHour) · 100,
     // which simplifies to IF² · totalDuration / secInHour · 100
     constexpr int tssScale{ 100 };
-    const long double tssLow{ std::pow (ifLow, 2L) * totalDuration / secInHour
-                              * tssScale };
-    const long double tssHigh{ std::pow (ifHigh, 2L) * totalDuration
-                               / secInHour * tssScale };
+    const long double tssLow{
+      std::pow (ifLow, 2L) * totalDuration / secInHour * tssScale,
+    };
+    const long double tssHigh{
+      std::pow (ifHigh, 2L) * totalDuration / secInHour * tssScale,
+    };
     constexpr int maxTss{ std::numeric_limits<uintType>::max () };
     if (tssLow > maxTss || tssHigh > maxTss)
       {
@@ -484,8 +490,10 @@ private:
   std::string m_notes;
   Intervals m_intervals;
   mutable std::ranges::join_view<std::ranges::ref_view<const Intervals>>
-      m_intervalView{ std::ranges::views::join (
-          std::ranges::ref_view<const Intervals>{ m_intervals }) };
+      m_intervalView{
+        std::ranges::views::join (
+            std::ranges::ref_view<const Intervals>{ m_intervals }),
+      };
   std::optional<StatsPair> m_normalized;
   std::optional<StatsPair> m_tss;
   std::optional<IntensityFactorPair> m_intensityFactor;
@@ -500,9 +508,9 @@ readFile (FileHandlerC auto &&fileHandler)
   // any of the failible functions return an error, the error message is
   // returned. Otherwise it will be Workout with the data from the file.
   return fileHandler.checkFile ()
-      .and_then ([&fileHandler] () { return fileHandler.readFile (); })
+      .and_then ([&fileHandler] { return fileHandler.readFile (); })
       .transform (
-          [&fileHandler] ()
+          [&fileHandler]
             {
               Workout workout{
                 fileHandler.getWorkoutName (),

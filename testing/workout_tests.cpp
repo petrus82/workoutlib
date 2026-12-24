@@ -60,49 +60,61 @@ protected:
   static constexpr std::chrono::minutes warmupMin{ 10 };         // 10 minutes
   static constexpr std::chrono::seconds intervalDuration{ 300 }; // 5 minutes
   static constexpr std::chrono::minutes intervalMin{ 5 };        // 5 minutes
+  // TEST_F bodies live in a derived class; members must stay protected.
+  // NOLINTNEXTLINE(cppcoreguidelines-non-private-member-variables-in-classes)
   std::string_view workoutName{ "Workout Name" };
   static constexpr std::string_view workoutNotes{
     "This is a longer Note with longer lines which have no meaning but some\n"
     "linebreaks and a bunch of crazy characters like these:\n"
     "ÄÖÜäöüß!?.,;:@|<>"
   };
-  const std::string ergFileContent{ std::format (
-      ("[COURSE HEADER]\n"
-       "FILE NAME = {}\n"
-       "DESCRIPTION = This is a longer Note with longer lines which have no "
-       "meaning but some\n"
-       "DESCRIPTION = linebreaks and a bunch of crazy characters like these:\n"
-       "DESCRIPTION = ÄÖÜäöüß!?.,;:@|<>\n"
-       "FTP = {}\n"
-       "MINUTES WATTS\n"
-       "[END COURSE HEADER]\n"
-       "[COURSE DATA]\n"
-       "{}\t{}\n"
-       "{}\t{}\n"
-       "{}\t{}\n"
-       "{}\t{}\n"
-       "[END COURSE DATA]\n"),
-      workoutName, std::to_string (ftp), 0, powerLow, warmupMin.count (),
-      powerLow, warmupMin.count (), powerHigh,
-      warmupMin.count () + intervalMin.count (), powerHigh) };
+  // TEST_F bodies live in a derived class; members must stay protected.
+  // NOLINTNEXTLINE(cppcoreguidelines-non-private-member-variables-in-classes)
+  const std::string ergFileContent{
+    std::format (
+        "[COURSE HEADER]\n"
+        "FILE NAME = {}\n"
+        "DESCRIPTION = This is a longer Note with longer lines which have no "
+        "meaning but some\n"
+        "DESCRIPTION = linebreaks and a bunch of crazy characters like "
+        "these:\n"
+        "DESCRIPTION = ÄÖÜäöüß!?.,;:@|<>\n"
+        "FTP = {}\n"
+        "MINUTES WATTS\n"
+        "[END COURSE HEADER]\n"
+        "[COURSE DATA]\n"
+        "{}\t{}\n"
+        "{}\t{}\n"
+        "{}\t{}\n"
+        "{}\t{}\n"
+        "[END COURSE DATA]\n",
+        workoutName, std::to_string (ftp), 0, powerLow, warmupMin.count (),
+        powerLow, warmupMin.count (), powerHigh,
+        warmupMin.count () + intervalMin.count (), powerHigh),
+  };
 
-  const std::string mrcFileContent{ std::format (
-      ("[COURSE HEADER]\n"
-       "FILE NAME = {}\n"
-       "DESCRIPTION = This is a longer Note with longer lines which have no "
-       "meaning but some\n"
-       "DESCRIPTION = linebreaks and a bunch of crazy characters like these:\n"
-       "DESCRIPTION = ÄÖÜäöüß!?.,;:@|<>\n"
-       "MINUTES PERCENT\n"
-       "[END COURSE HEADER]\n"
-       "[COURSE DATA]\n"
-       "{}\t{}\n"
-       "{}\t{}\n"
-       "{}\t{}\n"
-       "{}\t{}\n"
-       "[END COURSE DATA]\n"),
-      workoutName, 0, relLow, warmupMin.count (), relLow, warmupMin.count (),
-      relHigh, warmupMin.count () + intervalMin.count (), relHigh) };
+  // TEST_F bodies live in a derived class; members must stay protected.
+  // NOLINTNEXTLINE(cppcoreguidelines-non-private-member-variables-in-classes)
+  const std::string mrcFileContent{
+    std::format (
+        "[COURSE HEADER]\n"
+        "FILE NAME = {}\n"
+        "DESCRIPTION = This is a longer Note with longer lines which have no "
+        "meaning but some\n"
+        "DESCRIPTION = linebreaks and a bunch of crazy characters like "
+        "these:\n"
+        "DESCRIPTION = ÄÖÜäöüß!?.,;:@|<>\n"
+        "MINUTES PERCENT\n"
+        "[END COURSE HEADER]\n"
+        "[COURSE DATA]\n"
+        "{}\t{}\n"
+        "{}\t{}\n"
+        "{}\t{}\n"
+        "{}\t{}\n"
+        "[END COURSE DATA]\n",
+        workoutName, 0, relLow, warmupMin.count (), relLow, warmupMin.count (),
+        relHigh, warmupMin.count () + intervalMin.count (), relHigh),
+  };
 
   // ============================================================================
   // Embedded Plan File Content
@@ -117,33 +129,40 @@ protected:
   //   - PWR_LO/PWR_HI: power range (Watts)
   //   - PERCENT_FTP_LO/PERCENT_FTP_HI: power range (%FTP)
   //   - HR_LO/HR_HI: heart rate range (BPM)
-  const std::string planFileContent{ std::format (
-      "=HEADER=\n"
-      "NAME={}\n"
-      "DURATION={}\n"
-      "DESCRIPTION = This is a longer Note with longer lines which have no "
-      "meaning but some\n"
-      "DESCRIPTION = linebreaks and a bunch of crazy characters like these:\n"
-      "DESCRIPTION = ÄÖÜäöüß!?.,;:@|<>\n"
-      "WORKOUT_TYPE=0\n"
-      "\n=STREAM=\n"
-      "\n=INTERVAL=\n"
-      "REPEAT={}\n"
-      "\n=SUBINTERVAL=\n"
-      "PWR_LO={}\n"
-      "PWR_HI={}\n"
-      "MESG_DURATION_SEC>={}?EXIT\n"
-      "\n=SUBINTERVAL=\n"
-      "PERCENT_FTP_LO={}\n"
-      "PERCENT_FTP_HI={}\n"
-      "MESG_DURATION_SEC>={}?EXIT\n",
-      workoutName,
-      std::to_string ((warmupDuration.count () + intervalDuration.count ())
-                      * repeats),
-      repeats, powerLow, powerHigh, warmupDuration.count (), relLow, relHigh,
-      intervalDuration.count ()) };
+  // TEST_F bodies live in a derived class; members must stay protected.
+  // NOLINTNEXTLINE(cppcoreguidelines-non-private-member-variables-in-classes)
+  const std::string planFileContent{
+    std::format (
+        "=HEADER=\n"
+        "NAME={}\n"
+        "DURATION={}\n"
+        "DESCRIPTION = This is a longer Note with longer lines which have no "
+        "meaning but some\n"
+        "DESCRIPTION = linebreaks and a bunch of crazy characters like "
+        "these:\n"
+        "DESCRIPTION = ÄÖÜäöüß!?.,;:@|<>\n"
+        "WORKOUT_TYPE=0\n"
+        "\n=STREAM=\n"
+        "\n=INTERVAL=\n"
+        "REPEAT={}\n"
+        "\n=SUBINTERVAL=\n"
+        "PWR_LO={}\n"
+        "PWR_HI={}\n"
+        "MESG_DURATION_SEC>={}?EXIT\n"
+        "\n=SUBINTERVAL=\n"
+        "PERCENT_FTP_LO={}\n"
+        "PERCENT_FTP_HI={}\n"
+        "MESG_DURATION_SEC>={}?EXIT\n",
+        workoutName,
+        std::to_string ((warmupDuration.count () + intervalDuration.count ())
+                        * repeats),
+        repeats, powerLow, powerHigh, warmupDuration.count (), relLow, relHigh,
+        intervalDuration.count ()),
+  };
 
   // Temporary file tracking
+  // TEST_F bodies live in a derived class; members must stay protected.
+  // NOLINTNEXTLINE(cppcoreguidelines-non-private-member-variables-in-classes)
   std::vector<std::filesystem::path> m_tempFiles;
 
   // ============================================================================
@@ -254,7 +273,7 @@ TEST_F (WorkoutIntegrationTest, ErgFileCreatesValidWorkout)
 
   // Verify interval count matches expected number of phases
   // ERG file has 4 cumulative data points creating 3 phases
-  ASSERT_EQ (intervals.size (), 2u) << "ERG file should contain 2 intervals";
+  ASSERT_EQ (intervals.size (), 2U) << "ERG file should contain 2 intervals";
 
   // Check units
   for (const auto &interval : intervals)
@@ -264,13 +283,13 @@ TEST_F (WorkoutIntegrationTest, ErgFileCreatesValidWorkout)
     }
 
   // Check duration and intensity
-  ASSERT_EQ (*intervals[0].getIntensity ().getWatts (), powerLow)
+  ASSERT_EQ (*spanAt (intervals, 0).getIntensity ().getWatts (), powerLow)
       << "First interval doesn't have the correct intensity";
-  ASSERT_EQ (intervals[0].getDuration (), warmupDuration)
+  ASSERT_EQ (spanAt (intervals, 0).getDuration (), warmupDuration)
       << "First interval doesn't have the correct duration";
-  ASSERT_EQ (*intervals[1].getIntensity ().getWatts (), powerHigh)
+  ASSERT_EQ (*spanAt (intervals, 1).getIntensity ().getWatts (), powerHigh)
       << "First interval doesn't have the correct intensity";
-  ASSERT_EQ (intervals[1].getDuration (), intervalDuration)
+  ASSERT_EQ (spanAt (intervals, 1).getDuration (), intervalDuration)
       << "First interval doesn't have the correct duration";
 }
 
@@ -299,7 +318,7 @@ TEST_F (WorkoutIntegrationTest, MrcFileCreatesValidWorkout)
       << "MRC file should produce at least one interval";
 
   // Verify interval count matches expected number of phases
-  ASSERT_EQ (intervals.size (), 2u) << "MRC file should contain 2 intervals";
+  ASSERT_EQ (intervals.size (), 2U) << "MRC file should contain 2 intervals";
 
   // Verify intensity unit is PercentFTP for MRC files
   for (const Interval &interval : intervals)
@@ -310,13 +329,13 @@ TEST_F (WorkoutIntegrationTest, MrcFileCreatesValidWorkout)
     }
 
   // Check duration and intensity
-  ASSERT_EQ (*intervals[0].getIntensity ().getPercentFTP (), relLow)
+  ASSERT_EQ (*spanAt (intervals, 0).getIntensity ().getPercentFTP (), relLow)
       << "First interval doesn't have the correct intensity";
-  ASSERT_EQ (intervals[0].getDuration (), warmupDuration)
+  ASSERT_EQ (spanAt (intervals, 0).getDuration (), warmupDuration)
       << "First interval doesn't have the correct duration";
-  ASSERT_EQ (*intervals[1].getIntensity ().getPercentFTP (), relHigh)
+  ASSERT_EQ (*spanAt (intervals, 1).getIntensity ().getPercentFTP (), relHigh)
       << "First interval doesn't have the correct intensity";
-  ASSERT_EQ (intervals[1].getDuration (), intervalDuration)
+  ASSERT_EQ (spanAt (intervals, 1).getDuration (), intervalDuration)
       << "First interval doesn't have the correct duration";
 }
 
@@ -345,12 +364,12 @@ TEST_F (WorkoutIntegrationTest, PlanFileTests)
   ASSERT_FALSE (intervals.empty ()) << "Plan file should have intervals";
 
   // Verify interval count matches expected number of intervals
-  ASSERT_EQ (intervals.size (), 1u) << "Plan file should have 1 interval";
-  ASSERT_EQ (intervals[0].getSubIntervals ().size (), 1)
+  ASSERT_EQ (intervals.size (), 1U) << "Plan file should have 1 interval";
+  ASSERT_EQ (spanAt (intervals, 0).getSubIntervals ().size (), 1)
       << "Plan file should have 1 subInterval";
 
   // Check repeats
-  const auto &repVec = intervals[0].getRepeats ();
+  const auto &repVec = spanAt (intervals, 0).getRepeats ();
   ASSERT_EQ (repVec.size (), 1) << "Plan should have 1 Repeat";
 
   ASSERT_EQ (repVec.at (0).times, repeats)
@@ -360,19 +379,22 @@ TEST_F (WorkoutIntegrationTest, PlanFileTests)
   ASSERT_EQ (repVec.at (0).end, 0) << "Repeat should include subInterval";
 
   // Verify first interval
-  ASSERT_EQ (intervals[0].getIntensity ().getType (), IntensityUnit::Watts)
+  ASSERT_EQ (spanAt (intervals, 0).getIntensity ().getType (),
+             IntensityUnit::Watts)
       << "First interval should use Watts";
-  ASSERT_EQ (intervals[0].getDuration (), warmupDuration)
+  ASSERT_EQ (spanAt (intervals, 0).getDuration (), warmupDuration)
       << "Incorrect duration for first interval";
-  ASSERT_EQ (*intervals[0].getIntensity ().getWatts (Level::Low), powerLow)
+  ASSERT_EQ (*spanAt (intervals, 0).getIntensity ().getWatts (Level::Low),
+             powerLow)
       << "Incorrect intensity for first interval";
-  ASSERT_EQ (*intervals[0].getIntensity ().getWatts (Level::High), powerHigh)
+  ASSERT_EQ (*spanAt (intervals, 0).getIntensity ().getWatts (Level::High),
+             powerHigh)
       << "Incorrect intensity for first interval";
-  ASSERT_EQ (intervals[0].getDuration (), warmupDuration)
+  ASSERT_EQ (spanAt (intervals, 0).getDuration (), warmupDuration)
       << "Incorrect duration for fist interval";
 
   // Verify subInterval
-  auto subInterval{ intervals[0].subIntervalAt (1) };
+  auto subInterval{ spanAt (intervals, 0).subIntervalAt (1) };
   ASSERT_EQ (subInterval.getIntensity ().getType (), IntensityUnit::PercentFTP)
       << "Second interval should use PercentFTP";
   ASSERT_EQ (*subInterval.getIntensity ().getPercentFTP (Level::Low), relLow)
@@ -447,9 +469,11 @@ TEST_F (WorkoutIntegrationTest, FitCheckFileNonExistentReturnsError)
 
 TEST_F (WorkoutIntegrationTest, FitReadFileWrongFileTypeReturnsError)
 {
-  const std::filesystem::path tempPath{ createTempFile (
-      std::string (ActivityFitContent.begin (), ActivityFitContent.end ()),
-      ".fit") };
+  const std::filesystem::path tempPath{
+    createTempFile (
+        std::string (ActivityFitContent.begin (), ActivityFitContent.end ()),
+        ".fit"),
+  };
   const auto result{ openFile (tempPath) };
 
   ASSERT_FALSE (result.has_value ())
@@ -471,8 +495,9 @@ TEST_F (WorkoutIntegrationTest, PlanCheckFileNonExistentReturnsError)
 
 TEST_F (WorkoutIntegrationTest, PlanReadFileMissingHeaderReturnsError)
 {
-  const std::filesystem::path tempPath{ createTempFile (missingHeader,
-                                                        ".plan") };
+  const std::filesystem::path tempPath{
+    createTempFile (missingHeader, ".plan"),
+  };
   const auto result{ openFile (tempPath) };
 
   ASSERT_FALSE (result.has_value ())
@@ -494,8 +519,9 @@ TEST_F (WorkoutIntegrationTest, ErgCheckFileNonExistentReturnsError)
 
 TEST_F (WorkoutIntegrationTest, ErgReadFileMissingHeaderReturnsError)
 {
-  const std::filesystem::path tempPath{ createTempFile (missingHeader,
-                                                        ".erg") };
+  const std::filesystem::path tempPath{
+    createTempFile (missingHeader, ".erg"),
+  };
   const auto result{ openFile (tempPath) };
 
   ASSERT_FALSE (result.has_value ())
@@ -517,8 +543,9 @@ TEST_F (WorkoutIntegrationTest, MrcCheckFileNonExistentReturnsError)
 
 TEST_F (WorkoutIntegrationTest, MrcReadFileMissingHeaderReturnsError)
 {
-  const std::filesystem::path tempPath{ createTempFile (missingHeader,
-                                                        ".mrc") };
+  const std::filesystem::path tempPath{
+    createTempFile (missingHeader, ".mrc"),
+  };
   const auto result{ openFile (tempPath) };
 
   ASSERT_FALSE (result.has_value ())
@@ -540,15 +567,22 @@ class TssTest : public ::testing::Test
 protected:
   static constexpr uint16_t maxWatts{ 2000 };
   static constexpr std::chrono::seconds maxDuration{ 10 * secInHour };
+  static constexpr uint16_t fullFtpPercent{ 100 };
+  static constexpr uint16_t hardFtpPercent{ 110 };
+  static constexpr uint16_t easyFtpPercent{ 90 };
+  static constexpr uint16_t twiceFtpWatts{ 2 * ftp };
+  static constexpr uint16_t heartRateBpm{ 150 };
 
   void SetUp () override { setFtp (ftp); }
+  // TEST_F bodies live in a derived class; members must stay protected.
+  // NOLINTNEXTLINE(cppcoreguidelines-non-private-member-variables-in-classes)
   Workout workout;
 };
 
 TEST_F (TssTest, TSS100)
 {
   workout.addInterval (
-      Interval{ Intensity{ 100, IntensityUnit::PercentFTP }, 1h });
+      Interval{ Intensity{ fullFtpPercent, IntensityUnit::PercentFTP }, 1h });
 
   const auto tss{ workout.getTSS () };
   ASSERT_TRUE (tss.has_value ()) << tss.error ();
@@ -561,7 +595,7 @@ TEST_F (TssTest, TSS100)
 TEST_F (TssTest, TSS1)
 {
   workout.addInterval (
-      Interval{ Intensity{ 100, IntensityUnit::PercentFTP }, 36s });
+      Interval{ Intensity{ fullFtpPercent, IntensityUnit::PercentFTP }, 36s });
 
   const auto tss{ workout.getTSS () };
   ASSERT_TRUE (tss.has_value ()) << tss.error ();
@@ -586,18 +620,19 @@ TEST_F (TssTest, RepeatedShortTests)
   // NP = (Σ P⁴·t / Σt)^(1/4) = 315 W, IF = NP / FTP = 1.05,
   // TSS = IF² · 130 / 3600 · 100 = 4. (The average power is 311.5 W, so NP
   // differs measurably from the plain average.)
-  Interval interval{ Intensity{ 110, IntensityUnit::PercentFTP }, 45s };
+  Interval interval{ Intensity{ hardFtpPercent, IntensityUnit::PercentFTP },
+                     45s };
   interval.addSubInterval (
-      Interval{ Intensity{ 90, IntensityUnit::PercentFTP }, 20s });
+      Interval{ Intensity{ easyFtpPercent, IntensityUnit::PercentFTP }, 20s });
   interval.addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
   workout.addInterval (std::move (interval));
 
   const auto np{ workout.getNormalizedPower () };
   ASSERT_TRUE (np.has_value ()) << np.error ();
-  EXPECT_EQ (np.value (), 315u);
+  EXPECT_EQ (np.value (), 315U);
   const auto tss{ workout.getTSS () };
   ASSERT_TRUE (tss.has_value ()) << tss.error ();
-  EXPECT_EQ (tss.value (), 4u);
+  EXPECT_EQ (tss.value (), 4U);
   const auto intensityFactor{ workout.getIntensityFactor () };
   ASSERT_TRUE (intensityFactor.has_value ()) << intensityFactor.error ();
   EXPECT_NEAR (intensityFactor.value (), 1.05, 0.001);
@@ -607,7 +642,8 @@ TEST_F (TssTest, HighLevelUsesTheHighTargetValue)
 {
   Workout workout;
   workout.addInterval (Interval{
-      Intensity{ IntensityPair{ ftp, 600 }, IntensityUnit::Watts }, 3600s });
+      Intensity{ IntensityPair{ ftp, twiceFtpWatts }, IntensityUnit::Watts },
+      3600s });
 
   const auto tss{ workout.getTSS (Level::High) };
   ASSERT_TRUE (tss.has_value ()) << tss.error ();
@@ -705,8 +741,9 @@ TEST_F (TssTest, IntervalWithoutIntensityIsRejected)
 TEST_F (TssTest, HeartRateIntervalIsRejected)
 {
   Workout workout;
-  workout.addInterval (Interval{ Intensity{ 150, IntensityUnit::HeartRateBPM },
-                                 std::chrono::seconds{ 3600 } });
+  workout.addInterval (
+      Interval{ Intensity{ heartRateBpm, IntensityUnit::HeartRateBPM },
+                std::chrono::seconds{ secInHour } });
 
   const auto tss{ workout.getTSS () };
   ASSERT_FALSE (tss.has_value ());

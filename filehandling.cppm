@@ -15,10 +15,14 @@ export enum class FileType : uint8_t
   Fit,
   Plan,
   Erg,
-  Mrc
+  Mrc,
 };
-export const constexpr std::array fileextensions{ ".fit", ".plan", ".erg",
-                                                  ".mrc" };
+export const constexpr std::array fileextensions{
+  ".fit",
+  ".plan",
+  ".erg",
+  ".mrc",
+};
 /*
   Internal free functions and declarations to handle ERG and MRC files.
 */
@@ -95,8 +99,9 @@ export constexpr auto processContent (std::string_view fileContent,
       workout.remove_prefix (format.headerStart.length ());
     }
   intervalPos += format.intervalTag.length ();
-  std::string_view intervals{ fileContent.substr (
-      intervalPos, fileContent.length () - intervalPos) };
+  std::string_view intervals{
+    fileContent.substr (intervalPos, fileContent.length () - intervalPos),
+  };
   return std::pair{ workout, intervals };
 }
 

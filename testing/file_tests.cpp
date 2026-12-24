@@ -570,60 +570,58 @@ public:
     csvFile.replace_extension ("csv");
 
     return
-        [FitCSV] ()
-            -> voidReturn
+        [FitCSV]
+        -> voidReturn
+             {
+               if (!std::filesystem::exists (FitCSV))
                  {
-                   if (!std::filesystem::exists (FitCSV))
-                     {
-                       return std::unexpected (
-                           std::format ("FitCSVTool not found in {}", FitCSV));
-                     }
-                   return {};
-                 }()
-                     .and_then ([this] { return generateReferenceFile (); })
-                     .and_then (
-                         [this] () -> voidReturn
+                   return std::unexpected (
+                       std::format ("FitCSVTool not found in {}", FitCSV));
+                 }
+               return {};
+             }()
+                 .and_then ([this] { return generateReferenceFile (); })
+                 .and_then (
+                     [this] -> voidReturn
+                       {
+                         if (!std::filesystem::exists (m_reference))
                            {
-                             if (!std::filesystem::exists (m_reference))
-                               {
-                                 return std::unexpected (std::format (
-                                     "Cannot find {}", m_reference.string ()));
-                               }
-                             return {};
-                           })
-                     .and_then (
-                         [this, FitCSV, csvFile] () -> voidReturn
-                           {
-                             m_garbage.emplace_back (csvFile);
+                             return std::unexpected (std::format (
+                                 "Cannot find {}", m_reference.string ()));
+                           }
+                         return {};
+                       })
+                 .and_then (
+                     [this, FitCSV, csvFile] -> voidReturn
+                       {
+                         m_garbage.emplace_back (csvFile);
 
-                             std::string cmdString{ "java -jar " };
-                             cmdString.append (FitCSV);
-                             cmdString.append (std::format (
-                                 " -b {} {}", m_reference.string (),
-                                 csvFile.string ()));
-                             cmdString.append (" >/dev/null");
-                             if (std::system (cmdString.c_str ()) != 0)
-                               {
-                                 return std::unexpected (
-                                     "Call to FitCSV failed.");
-                               }
-                             return {};
-                           })
-                     .and_then (
-                         [csvFile] () -> stringReturn
+                         std::string cmdString{ "java -jar " };
+                         cmdString.append (FitCSV);
+                         cmdString.append (std::format (" -b {} {}",
+                                                        m_reference.string (),
+                                                        csvFile.string ()));
+                         cmdString.append (" >/dev/null");
+                         if (std::system (cmdString.c_str ()) != 0)
                            {
-                             std::ifstream fileContent{ csvFile,
-                                                        std::ios::in };
-                             if (!fileContent.is_open ())
-                               {
-                                 return std::unexpected (
-                                     std::format ("Cannot open csv file {}",
-                                                  csvFile.string ()));
-                               }
-                             return std::string (
-                                 std::istreambuf_iterator<char> (fileContent),
-                                 std::istreambuf_iterator<char> ());
-                           });
+                             return std::unexpected ("Call to FitCSV failed.");
+                           }
+                         return {};
+                       })
+                 .and_then (
+                     [csvFile] -> stringReturn
+                       {
+                         std::ifstream fileContent{ csvFile, std::ios::in };
+                         if (!fileContent.is_open ())
+                           {
+                             return std::unexpected (
+                                 std::format ("Cannot open csv file {}",
+                                              csvFile.string ()));
+                           }
+                         return std::string (
+                             std::istreambuf_iterator<char> (fileContent),
+                             std::istreambuf_iterator<char> ());
+                       });
   }
 
   std::span<std::string> getTestTokens () override { return m_testTokens; }
@@ -746,7 +744,7 @@ public:
   stringReturn getFileContent () override
   {
     return generateReferenceFile ().and_then (
-        [this] () -> stringReturn
+        [this] -> stringReturn
           {
             if (!std::filesystem::exists (m_testfile))
               {
@@ -1022,7 +1020,8 @@ public:
   }
 
 private:
-private:
+  static constexpr std::chrono::seconds intervalDuration{ 300 };
+
   Intervals setupTestIntervals () override
   {
     Intervals intervals{};
@@ -1030,11 +1029,11 @@ private:
     Interval parent{ Intensity{ IntensityPair{ absolutePowerLo (),
                                                absolutePowerLo () },
                                 IntensityUnit::Watts },
-                     std::chrono::seconds (300) };
+                     intervalDuration };
     parent.addSubInterval (
         Interval{ Intensity{ IntensityPair{ subLoInt (), subLoInt () },
                              IntensityUnit::Watts },
-                  std::chrono::seconds (300) });
+                  intervalDuration });
     parent.addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
     intervals.emplace_back (std::move (parent));
     m_testTokens.emplace_back ("[COURSE DATA]");
@@ -1087,6 +1086,8 @@ public:
   }
 
 private:
+  static constexpr std::chrono::seconds intervalDuration{ 300 };
+
   Intervals setupTestIntervals () override
   {
     Intervals intervals{};
@@ -1094,13 +1095,13 @@ private:
     Interval parent{
       Interval{ Intensity{ IntensityPair{ relPowerHi (), relPowerHi () },
                            IntensityUnit::PercentFTP },
-                std::chrono::seconds (300) },
+                intervalDuration },
     };
 
     parent.addSubInterval (
         Interval{ Intensity{ IntensityPair{ subLoInt (), subLoInt () },
                              IntensityUnit::PercentFTP },
-                  std::chrono::seconds (300) });
+                  intervalDuration });
     parent.addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
     intervals.emplace_back (std::move (parent));
     m_testTokens.emplace_back ("[COURSE DATA]");
@@ -1269,7 +1270,7 @@ TYPED_TEST_P (FileTester, WorkoutStepInvalidRepeatTester)
   ASSERT_TRUE (errMsg);
   EXPECT_EQ (*errMsg, this->m_testData->illegalMessageRepeatStr ());
 }
-TYPED_TEST_P (FileTester, WorkoutStepSubIntervalTester)
+TYPED_TEST_P (FileTester, subIntervalRepeatCount)
 {
   if constexpr (!is_test_supported_v<TypeParam, HasSubIntervalTest>)
     {
@@ -1280,7 +1281,17 @@ TYPED_TEST_P (FileTester, WorkoutStepSubIntervalTester)
   ASSERT_TRUE (intervals) << intervals.error ();
   EXPECT_EQ (intervals->at (0).count (),
              this->m_testData->subIntervalRepeats ());
+}
 
+TYPED_TEST_P (FileTester, subIntervalFirstStep)
+{
+  if constexpr (!is_test_supported_v<TypeParam, HasSubIntervalTest>)
+    {
+      GTEST_SKIP () << "SubInterval Test not supported.";
+    }
+
+  auto intervals{ this->m_testData->testSubIntervals () };
+  ASSERT_TRUE (intervals) << intervals.error ();
   auto intervalIt{ intervals->at (0).begin () };
 
   // First step should be the parent interval
@@ -1289,33 +1300,87 @@ TYPED_TEST_P (FileTester, WorkoutStepSubIntervalTester)
   EXPECT_EQ (*intervalIt->getIntensity ().getPercentFTP (Level::High),
              this->m_testData->parentHiInt ());
   EXPECT_EQ (intervalIt->getDuration (), this->m_testData->parentDur ());
+}
+
+TYPED_TEST_P (FileTester, subIntervalSecondStep)
+{
+  if constexpr (!is_test_supported_v<TypeParam, HasSubIntervalTest>)
+    {
+      GTEST_SKIP () << "SubInterval Test not supported.";
+    }
+
+  auto intervals{ this->m_testData->testSubIntervals () };
+  ASSERT_TRUE (intervals) << intervals.error ();
+  auto intervalIt{ intervals->at (0).begin () };
+  ++intervalIt;
 
   // Second step subInterval
-  ++intervalIt;
   EXPECT_EQ (*intervalIt->getIntensity ().getPercentFTP (Level::Low),
              this->m_testData->subLoInt ());
   EXPECT_EQ (*intervalIt->getIntensity ().getPercentFTP (Level::High),
              this->m_testData->subHiInt ());
   EXPECT_EQ (intervalIt->getDuration (), this->m_testData->subDur ());
+}
+
+TYPED_TEST_P (FileTester, subIntervalThirdStep)
+{
+  if constexpr (!is_test_supported_v<TypeParam, HasSubIntervalTest>)
+    {
+      GTEST_SKIP () << "SubInterval Test not supported.";
+    }
+
+  auto intervals{ this->m_testData->testSubIntervals () };
+  ASSERT_TRUE (intervals) << intervals.error ();
+  auto intervalIt{ intervals->at (0).begin () };
+  ++intervalIt;
+  ++intervalIt;
 
   // Third step parent interval
-  ++intervalIt;
   EXPECT_EQ (*intervalIt->getIntensity ().getPercentFTP (Level::Low),
              this->m_testData->parentLoInt ());
   EXPECT_EQ (*intervalIt->getIntensity ().getPercentFTP (Level::High),
              this->m_testData->parentHiInt ());
   EXPECT_EQ (intervalIt->getDuration (), this->m_testData->parentDur ());
+}
+
+TYPED_TEST_P (FileTester, subIntervalFourthStep)
+{
+  if constexpr (!is_test_supported_v<TypeParam, HasSubIntervalTest>)
+    {
+      GTEST_SKIP () << "SubInterval Test not supported.";
+    }
+
+  auto intervals{ this->m_testData->testSubIntervals () };
+  ASSERT_TRUE (intervals) << intervals.error ();
+  auto intervalIt{ intervals->at (0).begin () };
+  ++intervalIt;
+  ++intervalIt;
+  ++intervalIt;
 
   // Fourth step subInterval
-  ++intervalIt;
   EXPECT_EQ (*intervalIt->getIntensity ().getPercentFTP (Level::Low),
              this->m_testData->subLoInt ());
   EXPECT_EQ (*intervalIt->getIntensity ().getPercentFTP (Level::High),
              this->m_testData->subHiInt ());
   EXPECT_EQ (intervalIt->getDuration (), this->m_testData->subDur ());
+}
+
+TYPED_TEST_P (FileTester, subIntervalSentinel)
+{
+  if constexpr (!is_test_supported_v<TypeParam, HasSubIntervalTest>)
+    {
+      GTEST_SKIP () << "SubInterval Test not supported.";
+    }
+
+  auto intervals{ this->m_testData->testSubIntervals () };
+  ASSERT_TRUE (intervals) << intervals.error ();
+  auto intervalIt{ intervals->at (0).begin () };
+  ++intervalIt;
+  ++intervalIt;
+  ++intervalIt;
+  ++intervalIt;
 
   // Now it should be the sentinel
-  ++intervalIt;
   EXPECT_EQ (intervalIt, intervals->at (0).end ());
 }
 
@@ -1369,8 +1434,9 @@ REGISTER_TYPED_TEST_SUITE_P (
     WorkoutStepFtpTester, WorkoutStepPwrZoneTester, WorkoutStepHrBPMTester,
     WorkoutStepHrPercentTester, WorkoutStepHrZoneTester,
     WorkoutStepRepeatMessageTester, WorkoutStepInvalidRepeatTester,
-    WorkoutStepSubIntervalTester, WorkoutMsgTester, FileWriteTest,
-    FileContentTest);
+    subIntervalRepeatCount, subIntervalFirstStep, subIntervalSecondStep,
+    subIntervalThirdStep, subIntervalFourthStep, subIntervalSentinel,
+    WorkoutMsgTester, FileWriteTest, FileContentTest);
 
 INSTANTIATE_TYPED_TEST_SUITE_P (FitFiles, FileTester, FitTesterType);
 INSTANTIATE_TYPED_TEST_SUITE_P (PlanFiles, FileTester, PlanTesterType);
@@ -1510,9 +1576,12 @@ TEST (ErgMrcTests, repeatTests)
   }
   {
     // Repeating of blockLength 2 and blockLength 5
-    std::array testDataLong{ 1, 2, 3, 2, 3, 4, 2, 3, 2, 3, 4, 5 };
+    constexpr int markerIntensity{ 5 };
+    std::array testDataLong{
+      1, 2, 3, 2, 3, 4, 2, 3, 2, 3, 4, markerIntensity,
+    };
     auto test = generateTestData (testDataLong);
-    std::array expected{ 1, 2, 5 };
+    std::array expected{ 1, 2, markerIntensity };
     blockEncode (test);
     checkTestData (test, testDataLong, expected);
   }

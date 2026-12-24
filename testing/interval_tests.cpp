@@ -76,28 +76,81 @@ TEST_F (IntervalTest, IteratorCountTest)
   EXPECT_EQ (repeated, repeats * intervals);
 }
 
-TEST_F (IntervalTest, IteratorThrowTest)
+TEST_F (IntervalTest, IteratorNoThrowFirstParentTest)
+{
+  m_interval->addSubInterval (
+      Interval{ Intensity{ powerLow2, IntensityUnit::Watts }, duration2 });
+  m_interval->addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
+  auto it{ m_interval->begin () };
+  // it points to parent
+  EXPECT_NO_THROW (it->getDuration ());
+}
+
+TEST_F (IntervalTest, IteratorNoThrowFirstSubIntervalTest)
+{
+  m_interval->addSubInterval (
+      Interval{ Intensity{ powerLow2, IntensityUnit::Watts }, duration2 });
+  m_interval->addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
+  auto it{ m_interval->begin () };
+  ++it;
+  // now it points to subInterval
+  EXPECT_NO_THROW (it->getDuration ());
+}
+
+TEST_F (IntervalTest, IteratorNoThrowSecondParentTest)
+{
+  m_interval->addSubInterval (
+      Interval{ Intensity{ powerLow2, IntensityUnit::Watts }, duration2 });
+  m_interval->addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
+  auto it{ m_interval->begin () };
+  // increment to next sequence: second repeat starts at parent
+  ++it;
+  ++it;
+  EXPECT_NO_THROW (it->getDuration ());
+}
+
+TEST_F (IntervalTest, IteratorNoThrowSecondSubIntervalTest)
+{
+  m_interval->addSubInterval (
+      Interval{ Intensity{ powerLow2, IntensityUnit::Watts }, duration2 });
+  m_interval->addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
+  auto it{ m_interval->begin () };
+  // second repeat sequence: subInterval
+  ++it;
+  ++it;
+  ++it;
+  EXPECT_NO_THROW (it->getDuration ());
+}
+
+TEST_F (IntervalTest, IteratorLoopTerminationTest)
 {
   m_interval->addSubInterval (
       Interval{ Intensity{ powerLow2, IntensityUnit::Watts }, duration2 });
   constexpr const int repeats{ 2 };
-  constexpr const int intervals{ 2 };
   m_interval->addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
   auto it{ m_interval->begin () };
   int index{ 1 };
   for (; index <= repeats; ++index)
     {
-      // it points to parent
-      EXPECT_NO_THROW (it->getDuration ());
-      ++it;
-      // now it points to subInterval
-      EXPECT_NO_THROW (it->getDuration ());
       // increment to next sequence
       ++it;
+      ++it;
     }
-
-  // Now we are out of range
   EXPECT_EQ (index, repeats + 1);
+}
+
+TEST_F (IntervalTest, IteratorThrowOutOfRangeTest)
+{
+  m_interval->addSubInterval (
+      Interval{ Intensity{ powerLow2, IntensityUnit::Watts }, duration2 });
+  m_interval->addRepeat (Repeat{ .begin = -1, .end = 0, .times = 2 });
+  auto it{ m_interval->begin () };
+  // Advance through the whole repeat sequence
+  ++it;
+  ++it;
+  ++it;
+  ++it;
+  // Now we are out of range
   EXPECT_THROW (it->getDuration (), std::out_of_range);
 }
 
@@ -331,7 +384,7 @@ TEST_F (IntervalTest, NoRepeatTest)
   EXPECT_EQ (subIntervalIt->getDuration ().count (), 1);
 }
 
-TEST_F (IntervalTest, RemoveSubIntervalTest)
+TEST_F (IntervalTest, RemoveSubIntervalInitialStateTest)
 {
   m_interval->addSubInterval (
       Interval{ Intensity{ 1, IntensityUnit::Watts }, duration });
@@ -348,7 +401,18 @@ TEST_F (IntervalTest, RemoveSubIntervalTest)
   EXPECT_EQ (*m_interval->subIntervalAt (2).getIntensity ().getWatts (), 2);
   EXPECT_EQ (*m_interval->subIntervalAt (3).getIntensity ().getWatts (), 3);
   EXPECT_EQ (*m_interval->subIntervalAt (4).getIntensity ().getWatts (), 4);
+}
 
+TEST_F (IntervalTest, RemoveFirstSubIntervalTest)
+{
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 1, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 2, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 3, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 4, IntensityUnit::Watts }, duration });
   // Remove first
   if (auto retVal{ m_interval->removeSubInterval (0) }; !retVal)
     {
@@ -359,7 +423,23 @@ TEST_F (IntervalTest, RemoveSubIntervalTest)
   EXPECT_EQ (*m_interval->subIntervalAt (1).getIntensity ().getWatts (), 2);
   EXPECT_EQ (*m_interval->subIntervalAt (2).getIntensity ().getWatts (), 3);
   EXPECT_EQ (*m_interval->subIntervalAt (3).getIntensity ().getWatts (), 4);
+}
 
+TEST_F (IntervalTest, RemoveMiddleSubIntervalTest)
+{
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 1, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 2, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 3, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 4, IntensityUnit::Watts }, duration });
+  // Remove first to reach the state before the middle removal
+  if (auto retVal{ m_interval->removeSubInterval (0) }; !retVal)
+    {
+      FAIL () << retVal.error ();
+    }
   // Remove middle
   if (auto retVal{ m_interval->removeSubInterval (1) }; !retVal)
     {
@@ -369,7 +449,27 @@ TEST_F (IntervalTest, RemoveSubIntervalTest)
              powerLow);
   EXPECT_EQ (*m_interval->subIntervalAt (1).getIntensity ().getWatts (), 2);
   EXPECT_EQ (*m_interval->subIntervalAt (2).getIntensity ().getWatts (), 4);
+}
 
+TEST_F (IntervalTest, RemoveLastSubIntervalTest)
+{
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 1, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 2, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 3, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 4, IntensityUnit::Watts }, duration });
+  // Remove first and middle to reach the state before the last removal
+  if (auto retVal{ m_interval->removeSubInterval (0) }; !retVal)
+    {
+      FAIL () << retVal.error ();
+    }
+  if (auto retVal{ m_interval->removeSubInterval (1) }; !retVal)
+    {
+      FAIL () << retVal.error ();
+    }
   // Remove last
   if (auto retVal{ m_interval->removeSubInterval (1) }; !retVal)
     {
@@ -378,7 +478,31 @@ TEST_F (IntervalTest, RemoveSubIntervalTest)
   EXPECT_EQ (*m_interval->subIntervalAt (0).getIntensity ().getWatts (),
              powerLow);
   EXPECT_EQ (*m_interval->subIntervalAt (1).getIntensity ().getWatts (), 2);
+}
 
+TEST_F (IntervalTest, RemoveRemainingSubIntervalsTest)
+{
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 1, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 2, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 3, IntensityUnit::Watts }, duration });
+  m_interval->addSubInterval (
+      Interval{ Intensity{ 4, IntensityUnit::Watts }, duration });
+  // Remove first, middle and last to reach the state before the final one
+  if (auto retVal{ m_interval->removeSubInterval (0) }; !retVal)
+    {
+      FAIL () << retVal.error ();
+    }
+  if (auto retVal{ m_interval->removeSubInterval (1) }; !retVal)
+    {
+      FAIL () << retVal.error ();
+    }
+  if (auto retVal{ m_interval->removeSubInterval (1) }; !retVal)
+    {
+      FAIL () << retVal.error ();
+    }
   // Remove remaining
   if (auto retVal{ m_interval->removeSubInterval (0) }; !retVal)
     {
@@ -387,8 +511,10 @@ TEST_F (IntervalTest, RemoveSubIntervalTest)
   EXPECT_EQ (m_interval->count (), 1);
   EXPECT_EQ (*m_interval->subIntervalAt (0).getIntensity ().getWatts (),
              powerLow);
+}
 
-  // Remove missing
+TEST_F (IntervalTest, RemoveMissingSubIntervalTest)
+{
   auto retVal{ m_interval->removeSubInterval (LONG_MAX) };
   EXPECT_FALSE (retVal);
 }

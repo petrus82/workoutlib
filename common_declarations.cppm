@@ -11,6 +11,16 @@ namespace Workouts
 export template <class Enum> constexpr auto enumVal (Enum enm) noexcept
 { return std::to_underlying (enm); }
 
+// Unchecked span access: the caller must validate the index against
+// span.size() first, since std::span::at() is only available in C++26.
+export template <class T>
+constexpr T &spanAt (const std::span<T> &span, std::size_t index) noexcept
+{
+  // The index is validated by the caller before indexing.
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+  return span[index];
+}
+
 export constexpr int secInMinute{ 60 };
 export constexpr int secInHour{ 3600 };
 
@@ -157,6 +167,7 @@ public:
 
   const HrType &getMinHeartRate () const { return m_minHeartRate; }
 
+  ~TrainingData () = default;
   TrainingData (const TrainingData &) = delete;
   TrainingData &operator= (const TrainingData &) = delete;
   TrainingData (TrainingData &&) = delete;

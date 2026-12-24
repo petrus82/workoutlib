@@ -228,9 +228,12 @@ public:
     {}
 
     // Implicit conversion from the non-const to the const iterator,
-    // mirroring std::vector::iterator -> std::vector::const_iterator
+    // mirroring std::vector::iterator -> std::vector::const_iterator.
+    // Required by the std::convertible_to static_assert below, so the
+    // constructor intentionally stays implicit.
     template <class U>
       requires std::same_as<T, const Interval> && std::same_as<U, Interval>
+    // NOLINTNEXTLINE(cppcoreguidelines-explicit-constructor)
     constexpr IntervalIterator (const IntervalIterator<U> &other) noexcept
         : m_parent (other.m_parent), m_subIntervals (other.m_subIntervals),
           m_repeats (other.m_repeats), m_pos (other.m_pos)
@@ -529,9 +532,9 @@ private:
   DurationT m_duration{};
   IntensityT m_intensity{ nullptr };
 
-  Intervals m_intervals{};
-  Repeats m_repeats{};
-  mutable std::vector<std::ptrdiff_t> m_totalSequenceLengths{};
+  Intervals m_intervals;
+  Repeats m_repeats;
+  mutable std::vector<std::ptrdiff_t> m_totalSequenceLengths;
 };
 
 // Static assertions to enforce std::random_access_iterator and
