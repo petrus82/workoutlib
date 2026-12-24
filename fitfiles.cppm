@@ -543,20 +543,19 @@ public:
           if (intensity >= AbsolutePowerOffset)
             {
               intensity -= AbsolutePowerOffset;
-              interval.setIntensity (Intensity{
-                  intensity, IntensityUnit::Watts, level });
+              interval.setIntensity (
+                  Intensity{ intensity, IntensityUnit::Watts, level });
             }
           else
             {
-              interval.setIntensity (Intensity{ intensity,
-                                                IntensityUnit::PercentFTP,
-                                                level });
+              interval.setIntensity (
+                  Intensity{ intensity, IntensityUnit::PercentFTP, level });
             }
         }
       else if (unit == IntensityUnit::PowerZone)
         {
-          interval.setIntensity (Intensity{
-              intensity, IntensityUnit::PowerZone, level });
+          interval.setIntensity (
+              Intensity{ intensity, IntensityUnit::PowerZone, level });
         }
       else if (unit == IntensityUnit::HeartRateBPM)
         {
@@ -564,21 +563,18 @@ public:
             {
               intensity -= AbsoluteHeartRateOffset;
               interval.setIntensity (
-                  Intensity{ intensity, IntensityUnit::HeartRateBPM,
-                             level });
+                  Intensity{ intensity, IntensityUnit::HeartRateBPM, level });
             }
           else
             {
               interval.setIntensity (
-                  Intensity{ intensity, IntensityUnit::PercentMaxHR,
-                             level });
+                  Intensity{ intensity, IntensityUnit::PercentMaxHR, level });
             }
         }
       else if (unit == IntensityUnit::HeartRateZone)
         {
-          interval.setIntensity (Intensity{ intensity,
-                                            IntensityUnit::HeartRateZone,
-                                            level });
+          interval.setIntensity (
+              Intensity{ intensity, IntensityUnit::HeartRateZone, level });
         }
     }
 

@@ -44,10 +44,11 @@ getTokenSection (std::string_view fileData, std::string_view beginToken,
         }
       else
         {
-          endIdx = fileData.size();
+          endIdx = fileData.size ();
         }
-      if (beginIdx == std::string_view::npos || endIdx == std::string_view::npos
-          || endIdx == beginIdx || endIdx <= beginIdx)
+      if (beginIdx == std::string_view::npos
+          || endIdx == std::string_view::npos || endIdx == beginIdx
+          || endIdx <= beginIdx)
         {
           return std::unexpected ("No valid token section found.");
         }
@@ -302,17 +303,19 @@ public:
                                  return std::unexpected (
                                      "No interval sections found.");
                                }
-                               if (auto intervals {getIntervalStrings(intervalSection)};intervals)
+                             if (auto intervals{
+                                     getIntervalStrings (intervalSection) };
+                                 intervals)
                                {
-                                for (auto &interval : *intervals)
-                                {
-                                  addInterval(std::move(interval));
-                                }
-                                return {};
+                                 for (auto &interval : *intervals)
+                                   {
+                                     addInterval (std::move (interval));
+                                   }
+                                 return {};
                                }
-                               else 
+                             else
                                {
-                                return std::unexpected(intervals.error());
+                                 return std::unexpected (intervals.error ());
                                }
                            });
   }
@@ -935,8 +938,7 @@ public:
   intervalReturn getInterval (uint16_t intensity,
                               std::chrono::seconds duration) override
   {
-    return Interval{ Intensity{ intensity, IntensityUnit::Watts},
-                     duration };
+    return Interval{ Intensity{ intensity, IntensityUnit::Watts }, duration };
   }
 };
 }; // namespace ergFiles

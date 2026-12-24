@@ -522,7 +522,7 @@ public:
 
     workout.addInterval (
         Interval{ Intensity{ IntensityPair{ absoluteHrLo (), absoluteHrHi () },
-                             IntensityUnit::HeartRateBPM},
+                             IntensityUnit::HeartRateBPM },
                   std::chrono::seconds (++intervalIndex) });
     testToken = "custom_target_heart_rate_low,\"";
     testToken.append (std::to_string (absoluteHrLo () + AbsoluteHrOffset))
@@ -548,9 +548,9 @@ public:
     testToken = "duration_time,\"" + std::to_string (intervalIndex) + ".0\"";
     m_testTokens.emplace_back (testToken);
 
-    workout.addInterval (Interval{
-        Intensity{ hrZone (), IntensityUnit::HeartRateZone },
-        std::chrono::seconds (++intervalIndex) });
+    workout.addInterval (
+        Interval{ Intensity{ hrZone (), IntensityUnit::HeartRateZone },
+                  std::chrono::seconds (++intervalIndex) });
     testToken = "target_hr_zone,\"";
     testToken.append (std::to_string (hrZone ()));
     testToken.append ("\"");
@@ -953,7 +953,7 @@ private:
 
     intervals.emplace_back (
         Interval{ Intensity{ IntensityPair{ relPowerLo (), relPowerHi () },
-                             IntensityUnit::PercentFTP},
+                             IntensityUnit::PercentFTP },
                   std::chrono::seconds (3) });
     m_testTokens.emplace_back ("=SUBINTERVAL=");
     m_testTokens.emplace_back (
@@ -1016,8 +1016,8 @@ public:
       m_testfileHandler->getIntervalStrings (testString)->front ()
     };
     // Erg files don't support an intensity range, so it has to be set here
-    interval.setIntensity (Intensity{ absolutePowerHi (), IntensityUnit::Watts,
-                                      Level::High });
+    interval.setIntensity (
+        Intensity{ absolutePowerHi (), IntensityUnit::Watts, Level::High });
     return interval;
   }
 
@@ -1081,8 +1081,8 @@ public:
       m_testfileHandler->getIntervalStrings (testString)->front ()
     };
     // Mrc files don't support an intensity range, so it has to be set here
-    interval.setIntensity (Intensity{ relPowerHi (), IntensityUnit::PercentFTP,
-                                      Level::High });
+    interval.setIntensity (
+        Intensity{ relPowerHi (), IntensityUnit::PercentFTP, Level::High });
     return interval;
   }
 

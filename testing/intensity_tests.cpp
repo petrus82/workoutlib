@@ -11,7 +11,6 @@ using namespace Workouts;
 class IntensityTest : public ::testing::Test
 {
 protected:
-
   // Power
   static constexpr const uint16_t powerLow{ 162 };
   static constexpr const uint16_t powerHigh{ 228 };
@@ -41,8 +40,8 @@ protected:
 
   void SetUp () override
   {
-    setFtp(300);
-    setMaxHeartRate(200);
+    setFtp (300);
+    setMaxHeartRate (200);
   }
 };
 
@@ -77,8 +76,7 @@ TEST_F (IntensityTest, PowerSetTargetPairTests)
 // getWatts() tests
 TEST_F (IntensityTest, WattsUnitTests)
 {
-  m_intensity
-      = std::make_unique<Intensity> (powerPair, IntensityUnit::Watts);
+  m_intensity = std::make_unique<Intensity> (powerPair, IntensityUnit::Watts);
   EXPECT_EQ (m_intensity->getWatts (Level::Low), powerLow);
   EXPECT_EQ (m_intensity->getWatts (Level::High), powerHigh);
 }
@@ -107,8 +105,8 @@ TEST_F (IntensityTest, PowerZoneUnitTests)
 // getPercentFTP() tests
 TEST_F (IntensityTest, PercentFTPTests)
 {
-  m_intensity = std::make_unique<Intensity> (powerPair,
-                                             IntensityUnit::PercentFTP);
+  m_intensity
+      = std::make_unique<Intensity> (powerPair, IntensityUnit::PercentFTP);
   EXPECT_EQ (m_intensity->getPercentFTP (Level::Low), powerLow);
   EXPECT_EQ (m_intensity->getPercentFTP (Level::High), powerHigh);
 }
@@ -131,7 +129,7 @@ TEST_F (IntensityTest, AbsoluteFromPercentFTPTests)
 
 TEST_F (IntensityTest, PercentFTPFailTest)
 {
-  setFtp(0);
+  setFtp (0);
   m_intensity = std::make_unique<Intensity> ();
   auto retVal{ m_intensity->getPercentFTP (Level::Low) };
   EXPECT_FALSE (retVal.has_value ());
@@ -146,8 +144,7 @@ TEST_F (IntensityTest, PowerZone2PercentFTPTests)
 
 TEST_F (IntensityTest, PowerZoneAbsoluteTests)
 {
-  m_intensity
-      = std::make_unique<Intensity> (powerPair, IntensityUnit::Watts);
+  m_intensity = std::make_unique<Intensity> (powerPair, IntensityUnit::Watts);
   EXPECT_TRUE (m_intensity->getPowerZone (Level::Low).has_value ());
   EXPECT_EQ (*m_intensity->getPowerZone (Level::Low), pwzLow);
   EXPECT_EQ (*m_intensity->getPowerZone (Level::High), pwzHigh);
@@ -256,25 +253,24 @@ TEST_F (IntensityTest, HeartRateSetTargetPairTests)
 
 TEST_F (IntensityTest, GetHeartRateBPMTests)
 {
-  m_intensity = std::make_unique<Intensity> (
-      hrPair, IntensityUnit::HeartRateBPM);
+  m_intensity
+      = std::make_unique<Intensity> (hrPair, IntensityUnit::HeartRateBPM);
   EXPECT_EQ (m_intensity->getHeartRateBPM (Level::Low), hrLow);
   EXPECT_EQ (m_intensity->getHeartRateBPM (Level::High), hrHigh);
 }
 
 TEST_F (IntensityTest, GetHRPercentMaxHRTests)
 {
-  m_intensity
-      = std::make_unique<Intensity> (IntensityPair{ lowRelHR, highRelHR },
-                                     IntensityUnit::PercentMaxHR);
+  m_intensity = std::make_unique<Intensity> (
+      IntensityPair{ lowRelHR, highRelHR }, IntensityUnit::PercentMaxHR);
   EXPECT_EQ (*m_intensity->getHeartRateBPM (Level::Low), hrLow);
   EXPECT_EQ (*m_intensity->getHeartRateBPM (Level::High), hrHigh);
 }
 
 TEST_F (IntensityTest, GetHeartRateZoneTests)
 {
-  m_intensity = std::make_unique<Intensity> (
-      heartRateZone, IntensityUnit::HeartRateZone);
+  m_intensity = std::make_unique<Intensity> (heartRateZone,
+                                             IntensityUnit::HeartRateZone);
   if (auto retVal{ m_intensity->getHeartRateBPM (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, hrLow);
@@ -295,8 +291,8 @@ TEST_F (IntensityTest, GetHeartRateZoneTests)
 
 TEST_F (IntensityTest, GetPercentMaxHRTests)
 {
-  m_intensity = std::make_unique<Intensity> (
-      hrPair, IntensityUnit::HeartRateBPM);
+  m_intensity
+      = std::make_unique<Intensity> (hrPair, IntensityUnit::HeartRateBPM);
   if (auto retVal{ m_intensity->getPercentMaxHR (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, lowRelHR);
@@ -317,8 +313,8 @@ TEST_F (IntensityTest, GetPercentMaxHRTests)
 
 TEST_F (IntensityTest, GetPercentHRFromZoneTests)
 {
-  m_intensity = std::make_unique<Intensity> (
-      heartRateZone, IntensityUnit::HeartRateZone);
+  m_intensity = std::make_unique<Intensity> (heartRateZone,
+                                             IntensityUnit::HeartRateZone);
   if (auto retVal{ m_intensity->getPercentMaxHR (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, lowRelHR);
@@ -346,8 +342,8 @@ TEST_F (IntensityTest, PercentHRFailTest)
 
 TEST_F (IntensityTest, HRZone2PercentMaxHRTests)
 {
-  m_intensity = std::make_unique<Intensity> (
-      heartRateZone, IntensityUnit::HeartRateZone);
+  m_intensity = std::make_unique<Intensity> (heartRateZone,
+                                             IntensityUnit::HeartRateZone);
   if (auto retVal{ m_intensity->getPercentMaxHR (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, hrZone.Z4.first);
@@ -368,8 +364,8 @@ TEST_F (IntensityTest, HRZone2PercentMaxHRTests)
 
 TEST_F (IntensityTest, HRZoneAbsoluteTests)
 {
-  m_intensity = std::make_unique<Intensity> (
-      hrPair, IntensityUnit::HeartRateBPM);
+  m_intensity
+      = std::make_unique<Intensity> (hrPair, IntensityUnit::HeartRateBPM);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, HRZ::H4);
@@ -390,9 +386,8 @@ TEST_F (IntensityTest, HRZoneAbsoluteTests)
 
 TEST_F (IntensityTest, HRZoneFromPercentMaxHRTests)
 {
-  m_intensity
-      = std::make_unique<Intensity> (IntensityPair{ lowRelHR, highRelHR },
-                                     IntensityUnit::PercentMaxHR);
+  m_intensity = std::make_unique<Intensity> (
+      IntensityPair{ lowRelHR, highRelHR }, IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, HRZ::H4);
@@ -417,8 +412,8 @@ TEST_F (IntensityTest, HRZoneFromPercentMaxHRTests)
   EXPECT_EQ (m_intensity->getHeartRateZone (Level::High), HRZ::H3);
 
   // Check absolute Values to Zones
-  m_intensity = std::make_unique<Intensity> (
-      IntensityPair{ hrLow, hrHigh }, IntensityUnit::HeartRateBPM);
+  m_intensity = std::make_unique<Intensity> (IntensityPair{ hrLow, hrHigh },
+                                             IntensityUnit::HeartRateBPM);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, HRZ::H4);
@@ -440,8 +435,8 @@ TEST_F (IntensityTest, HRZoneFromPercentMaxHRTests)
 TEST_F (IntensityTest, HRZoneBoundaryTests)
 {
   // H1
-  m_intensity = std::make_unique<Intensity> (
-      IntensityPair{ 50, 60 }, IntensityUnit::PercentMaxHR);
+  m_intensity = std::make_unique<Intensity> (IntensityPair{ 50, 60 },
+                                             IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, HRZ::H1);
@@ -460,8 +455,8 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
     }
 
   // H2
-  m_intensity = std::make_unique<Intensity> (
-      IntensityPair{ 61, 70 }, IntensityUnit::PercentMaxHR);
+  m_intensity = std::make_unique<Intensity> (IntensityPair{ 61, 70 },
+                                             IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, HRZ::H2);
@@ -480,8 +475,8 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
     }
 
   // H3
-  m_intensity = std::make_unique<Intensity> (
-      IntensityPair{ 71, 80 }, IntensityUnit::PercentMaxHR);
+  m_intensity = std::make_unique<Intensity> (IntensityPair{ 71, 80 },
+                                             IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, HRZ::H3);
@@ -500,8 +495,8 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
     }
 
   // H4
-  m_intensity = std::make_unique<Intensity> (
-      IntensityPair{ 81, 90 }, IntensityUnit::PercentMaxHR);
+  m_intensity = std::make_unique<Intensity> (IntensityPair{ 81, 90 },
+                                             IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, HRZ::H4);
@@ -520,8 +515,8 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
     }
 
   // H5
-  m_intensity = std::make_unique<Intensity> (
-      IntensityPair{ 91, 100 }, IntensityUnit::PercentMaxHR);
+  m_intensity = std::make_unique<Intensity> (IntensityPair{ 91, 100 },
+                                             IntensityUnit::PercentMaxHR);
   if (auto retVal{ m_intensity->getHeartRateZone (Level::Low) }; retVal)
     {
       EXPECT_EQ (*retVal, HRZ::H5);
@@ -541,10 +536,10 @@ TEST_F (IntensityTest, HRZoneBoundaryTests)
 }
 TEST (EqualTests, IntensityEqualTest)
 {
-  Intensity ref{ IntensityPair{ 1, 1 }, IntensityUnit::Watts};
+  Intensity ref{ IntensityPair{ 1, 1 }, IntensityUnit::Watts };
   Intensity eq{ ref };
-  Intensity neqIntensity{ IntensityPair{ 1, 2 }, IntensityUnit::Watts};
-  Intensity neqUnits{ IntensityPair{ 1, 1 }, IntensityUnit::PercentFTP};
+  Intensity neqIntensity{ IntensityPair{ 1, 2 }, IntensityUnit::Watts };
+  Intensity neqUnits{ IntensityPair{ 1, 1 }, IntensityUnit::PercentFTP };
   EXPECT_TRUE (ref == eq);
   EXPECT_FALSE (ref == neqIntensity);
   EXPECT_FALSE (ref == neqUnits);

@@ -10,7 +10,13 @@ namespace Workouts
 
 // FileType and fileextensions have to be in line with each other to enable
 // casting
-export enum class FileType : uint8_t { Fit, Plan, Erg, Mrc };
+export enum class FileType : uint8_t
+{
+  Fit,
+  Plan,
+  Erg,
+  Mrc
+};
 export const constexpr std::array fileextensions{ ".fit", ".plan", ".erg",
                                                   ".mrc" };
 /*
