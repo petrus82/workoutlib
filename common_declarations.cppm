@@ -86,7 +86,7 @@ export enum class IntensityUnit : uint8_t
   HeartRateZone,
 };
 
-export enum class PowerType : uint8_t
+export enum class PowerEnum : uint8_t
 {
   Watts,
   PercentFTP,
@@ -115,10 +115,10 @@ export constexpr const uint8_t powerTypes{ 3 };
 
 export constexpr const uint8_t HeartRateUnits{ 3 };
 
-export using FtpType = uint16_t;
+export using PowerType = uint16_t;
 export using HrType = uint8_t;
-export using CapacityT = std::variant<FtpType, HrType>; // FTP or max heart
-                                                        // rate
+export using CapacityT = std::variant<PowerType, HrType>; // FTP or max heart
+                                                          // rate
 export using uintType = uint16_t;
 export using voidReturn = std::expected<void, std::string>;
 export using uintReturn = std::expected<uintType, std::string>;
@@ -133,14 +133,14 @@ concept IsStringExpectedC = std::is_convertible_v<T, stringReturn>;
 
 extern "C++"
 {
-  void setFtp (FtpType);
+  void setFtp (PowerType);
   void setMaxHeartRate (HrType);
   void setMinHeartRate (HrType);
 }
 
 export class TrainingData
 {
-  friend void setFtp (FtpType);
+  friend void setFtp (PowerType);
   friend void setMaxHeartRate (HrType);
   friend void setMinHeartRate (HrType);
 
@@ -151,7 +151,7 @@ public:
     return instance;
   }
 
-  const FtpType &getFtp () const { return m_ftp; }
+  const PowerType &getFtp () const { return m_ftp; }
 
   const HrType &getMaxHeartRate () const { return m_maxHeartRate; }
 
@@ -166,7 +166,7 @@ private:
   TrainingData () = default;
 
 private:
-  FtpType m_ftp;
+  PowerType m_ftp;
   HrType m_maxHeartRate;
   HrType m_minHeartRate;
 };

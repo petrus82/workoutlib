@@ -25,19 +25,20 @@ public:
    * @param level Defaults to Level::Low, can be set to Level::High to indicate
    * what intensity level was meant.
    */
-  explicit Intensity (uint16_t intensity, IntensityUnit unit, Level level = Level::Low) noexcept
+  explicit Intensity (uint16_t intensity, IntensityUnit unit,
+                      Level level = Level::Low) noexcept
       : m_target (IntensityPair{ intensity, intensity }), m_unit (unit),
         m_level (level)
-    {}
+  {}
 
   explicit Intensity (PWZ zone)
       : m_target (IntensityPair{ zone, zone }),
         m_unit (IntensityUnit::PowerZone), m_hasPair (true)
-    {}
+  {}
 
   explicit Intensity (IntensityPair intensity, IntensityUnit unit) noexcept
       : m_target (intensity), m_unit (unit), m_hasPair (true)
-    {}
+  {}
 
   /**
    * @brief Sets a specific target intensity value with a given unit and level.
@@ -113,13 +114,14 @@ public:
       }
     if (m_unit == IntensityUnit::PercentFTP)
       {
-        return convertToAbsolute (intensity, TrainingData::instance().getFtp());
+        return convertToAbsolute (intensity,
+                                  TrainingData::instance ().getFtp ());
       }
     // IntensityUnit::PowerZone)
     return convertToAbsolute (
         convertFromPowerZone (static_cast<PWZ> (intensity),
                               level == Level::Low),
-        TrainingData::instance().getFtp());
+        TrainingData::instance ().getFtp ());
   };
 
   /**
@@ -137,7 +139,8 @@ public:
       }
     if (m_unit == IntensityUnit::Watts)
       {
-        return convertToRelative (intensity, TrainingData::instance().getFtp());
+        return convertToRelative (intensity,
+                                  TrainingData::instance ().getFtp ());
       }
     // IntensityUnit::PowerZone)
     return convertFromPowerZone (static_cast<PWZ> (intensity),
@@ -170,7 +173,8 @@ public:
       }
     if (m_unit == IntensityUnit::PercentMaxHR)
       {
-        return convertToAbsolute (intensity, TrainingData::instance().getMaxHeartRate());
+        return convertToAbsolute (
+            intensity, TrainingData::instance ().getMaxHeartRate ());
       }
     // IntensityUnit::HeartRateZone)
     return convertFromHeartRateZone (static_cast<HRZ> (intensity),
@@ -178,8 +182,8 @@ public:
         .transform (
             [&] (auto result)
               {
-                return static_cast<uint16_t> (
-                    convertToAbsolute (result, TrainingData::instance().getMaxHeartRate()));
+                return static_cast<uint16_t> (convertToAbsolute (
+                    result, TrainingData::instance ().getMaxHeartRate ()));
               });
   };
 
@@ -196,7 +200,8 @@ public:
       }
     if (m_unit == IntensityUnit::HeartRateBPM)
       {
-        return convertToRelative (intensity, TrainingData::instance().getMaxHeartRate());
+        return convertToRelative (
+            intensity, TrainingData::instance ().getMaxHeartRate ());
       }
     // IntensityUnit::HeartRateZone)
     return convertFromHeartRateZone (static_cast<HRZ> (intensity),
@@ -221,8 +226,7 @@ public:
 
   constexpr bool operator() (const Intensity &lhs, const Intensity &rhs)
   {
-    return (rhs.m_unit == lhs.m_unit)
-           && (lhs.m_level == rhs.m_level)
+    return (rhs.m_unit == lhs.m_unit) && (lhs.m_level == rhs.m_level)
            && (lhs.m_target.first == rhs.m_target.first)
            && (lhs.m_target.second == rhs.m_target.second)
            && (lhs.m_unit == rhs.m_unit);
@@ -293,7 +297,7 @@ private:
   static constexpr std::expected<uint8_t, std::string>
   convertToPowerZone (uint16_t intensity, IntensityUnit unit) noexcept
   {
-    FtpType ftp {TrainingData::instance().getFtp()};
+    PowerType ftp{ TrainingData::instance ().getFtp () };
 
     // Precondition checks
     if (ftp == 0)
@@ -387,10 +391,9 @@ private:
    * @return constexpr uint8_t The corresponding heart rate zone (HRZ).
    */
   static constexpr std::expected<uint8_t, std::string>
-  convertToHeartRateZone (uint8_t intensity, 
-                          IntensityUnit unit) noexcept
+  convertToHeartRateZone (uint8_t intensity, IntensityUnit unit) noexcept
   {
-    HrType maxHeartRate {TrainingData::instance().getMaxHeartRate()};
+    HrType maxHeartRate{ TrainingData::instance ().getMaxHeartRate () };
 
     // Precondition checks
     if (maxHeartRate == 0)

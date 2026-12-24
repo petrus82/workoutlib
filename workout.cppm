@@ -350,7 +350,7 @@ private:
    * @return Nothing on success, or the error of the first failed check.
    */
   [[nodiscard]] voidReturn checkInterval (const Interval &interval,
-                                          const FtpType ftp) const
+                                          const PowerType ftp) const
   {
     if (interval.getIntensity () == Intensity ())
       {
@@ -408,7 +408,7 @@ private:
         return {};
       }
 
-    const FtpType ftp{ TrainingData::instance ().getFtp () };
+    const PowerType ftp{ TrainingData::instance ().getFtp () };
     if (ftp == 0)
       {
         return std::unexpected (std::string (msgNoFtp));
