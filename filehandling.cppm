@@ -66,29 +66,6 @@ export constexpr FileTypeReturn getFileType (const std::filesystem::path &file)
   return static_cast<FileType> (std::distance (fileextensions.begin (), it));
 }
 
-export constexpr std::expected<std::string, std::string>
-readFileContent (const std::filesystem::path &file)
-{
-  std::ifstream filestream (file);
-  if (filestream)
-    {
-      // Get file size and reserve memory
-      filestream.seekg (0, std::ios::end);
-
-      // std::ifstream::read does not take more than std::streamsize for
-      // the file size
-      auto fileSize
-          = static_cast<std::streamsize> (std::filesystem::file_size (file));
-      std::string content (fileSize, '\0');
-
-      // Read file into string
-      filestream.seekg (0, std::ios::beg);
-      filestream.read (content.data (), fileSize);
-      return content;
-    }
-  return std::unexpected ("Cannot open file.");
-}
-
 export constexpr auto processContent (std::string_view fileContent,
                                       TextFileFormat format)
 {

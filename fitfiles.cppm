@@ -124,11 +124,19 @@ public:
         if (auto retVal{ decoder->Read (m_inputstream, m_listener) };
             retVal != FIT_TRUE || !m_listener.errMesg.empty ())
           {
-            return std::unexpected (m_listener.errMesg);
+            // The listener collects content errors; a decode failure without
+            // one still needs a reason for the caller.
+            return std::unexpected (
+                m_listener.errMesg.empty ()
+                    ? std::format ("FIT decoding of {} failed.",
+                                   m_file.filename ().string ())
+                    : m_listener.errMesg);
           }
       }
-    catch (std::exception e)
+    catch (const std::exception &e)
       {
+        // Catch by reference: catching by value slices the exception and
+        // destroys the original message.
         return std::unexpected (e.what ());
       }
     return {};
@@ -149,7 +157,13 @@ public:
   void processMesg (fit::Mesg mesg) { m_listener.OnMesg (mesg); }
   void processWktMesg (fit::WorkoutMesg mesg) { m_listener.OnMesg (mesg); }
   void addInterval (Interval &&interval)
-  { m_intervals.emplace_back (std::move (interval)); }
+  {
+    m_intervals.emplace_back (std::move (interval));
+    // Track the flat step index this top level interval occupies in the file
+    // and consume it; repeat messages reference those flat indices.
+    m_flatStepIndices.push_back (m_stepCount);
+    ++m_stepCount;
+  }
   std::string_view getErrMsg () const { return m_listener.errMesg; }
 
   constexpr fit::FileIdMesg getFileID ()
@@ -411,6 +425,9 @@ public:
             {
               errMesg = retVal.error ();
             }
+          // The step message occupies a flat step index even though no
+          // interval was added (repeat markers or invalid steps).
+          ++m_outer->m_stepCount;
         }
     }
 
@@ -425,44 +442,42 @@ public:
           && msg.GetDurationType ()
                  == FIT_WKT_STEP_DURATION_REPEAT_UNTIL_STEPS_CMPLT)
         {
-          // Get the first interval to repeat from:
-          // - Start at the first interval and loop until Interval.index ==
-          // msg.duration_value(), which is the index from which to repeat from
+          // duration_value carries the flat step index of the first step in
+          // the repeat block. The collapsed m_intervals list is shorter than
+          // the flat sequence once earlier repeats have moved their sub
+          // intervals under a parent, so the flat index must be translated
+          // via m_flatStepIndices.
           auto repeat_from{
             static_cast<std::ptrdiff_t> (msg.GetDurationValue ()),
           };
 
-          // Currently the m_intervals vector holds the parent interval at
-          // position 0. All following intervals will be subIntervals of this
-          // parent interval. Thus the number of subIntervals is
-          // ssize(intervals) - 1. A legal index is always below that number.
-          if (repeat_from >= std::ssize (m_outer->m_intervals))
+          auto parentPositionIt{ std::find (
+              m_outer->m_flatStepIndices.begin (),
+              m_outer->m_flatStepIndices.end (), repeat_from) };
+          if (parentPositionIt == m_outer->m_flatStepIndices.end ())
             {
               return std::unexpected (std::format (
                   "Invalid repeat message. No interval at index {}",
                   repeat_from));
             }
+          const auto parentPosition{ std::distance (
+              m_outer->m_flatStepIndices.begin (), parentPositionIt) };
 
-          std::vector<Interval>::iterator parentInterval;
-          for (uint32_t intervalID{ 0 };
-               intervalID < m_outer->m_intervals.size (); ++intervalID)
+          // - Move the following intervals to be Subintervals of the parent.
+          std::vector<Interval>::iterator parentInterval
+              = m_outer->m_intervals.begin () + parentPosition;
+          auto it = m_outer->m_intervals.begin () + parentPosition + 1;
+          while (it != m_outer->m_intervals.end ())
             {
-              if (intervalID == repeat_from)
-                {
-                  // - Move the following intervals to be Subintervals of this
-                  // interval.
-                  parentInterval = m_outer->m_intervals.begin () + intervalID;
-
-                  // start with the first subInterval
-                  auto it = m_outer->m_intervals.begin () + intervalID + 1;
-                  while (it != m_outer->m_intervals.end ())
-                    {
-                      parentInterval->addSubInterval (std::move (*it));
-                      it = m_outer->m_intervals.erase (it);
-                    }
-                  break;
-                }
+              parentInterval->addSubInterval (std::move (*it));
+              it = m_outer->m_intervals.erase (it);
             }
+          // The moved sub intervals leave the top level, so their flat
+          // indices leave the parallel tracking vector.
+          m_outer->m_flatStepIndices.erase (m_outer->m_flatStepIndices.begin ()
+                                                + parentPosition + 1,
+                                            m_outer->m_flatStepIndices.end ());
+
           // - Get the number of repeats and set Interval.repeat
           if (msg.IsTargetValueValid () != FIT_TRUE)
             {
@@ -471,12 +486,14 @@ public:
             }
           auto repeats{ static_cast<uint16_t> (msg.GetTargetValue ()) };
 
-          // Parent interval starts at -1, so every index has to be subtracted
-          // by 1
+          // Repeat coordinates start at the parent interval (-1) and cover
+          // all sub intervals (0 .. size-1), the same anchoring the plan
+          // reader and the editor use.
           parentInterval->addRepeat (Repeat{
-              .begin = repeat_from - 1,
-              .end
-              = static_cast<std::ptrdiff_t> (m_outer->m_intervals.size () - 1),
+              .begin = -1,
+              .end = static_cast<std::ptrdiff_t> (
+                         parentInterval->getSubIntervals ().size ())
+                     - 1,
               .times = repeats,
           });
 
@@ -599,6 +616,13 @@ private:
   std::string m_workoutName;
   std::string m_notes;
   std::vector<Interval> m_intervals;
+  // Parallel to m_intervals: the flat step index each top level interval
+  // occupied in the file. Repeat messages reference flat indices, which do
+  // not match collapsed list positions once sub intervals have been moved
+  // under a parent.
+  std::vector<std::ptrdiff_t> m_flatStepIndices;
+  // Number of workout_step messages seen so far; the next flat step index.
+  std::ptrdiff_t m_stepCount{};
   uint16_t m_ftp{};
   uint8_t m_maxHeartRate{};
 };

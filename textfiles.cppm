@@ -522,10 +522,10 @@ public:
                   }
               }
           }
-        catch (std::exception e)
+        catch (const std::exception &e)
           {
-            return std::unexpected (
-                std::format ("Error converting {} into numbers.", tokens));
+            return std::unexpected (std::format (
+                "Error converting {} into numbers: {}", tokens, e.what ()));
           }
       }
     return intervals;
@@ -801,10 +801,11 @@ public:
             std::chrono::minutes (endTime - startTime));
         return duration;
       }
-    catch (std::exception e)
+    catch (const std::exception &e)
       {
-        return std::unexpected (std::format (
-            "Cannot convert to duration with {} to {}.", begin, end));
+        return std::unexpected (
+            std::format ("Cannot convert to duration with {} to {}: {}", begin,
+                         end, e.what ()));
       }
   }
   void setFTP (uint16_t ftp) { m_ftp = ftp; }
@@ -855,9 +856,10 @@ public:
                   }
               });
       }
-    catch (std::exception e)
+    catch (const std::exception &)
       {
-        // Conversion failed, continue
+        // Conversion failed, continue: tolerate malformed lines and keep the
+        // intervals parsed so far.
       }
     auto retVal{ blockEncode (intervals) };
     return intervals;

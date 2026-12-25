@@ -2,6 +2,7 @@
 
 import std;
 import workoutlib;
+import fitmodule;
 import textfiles;
 import trainingdatawriter;
 
@@ -552,6 +553,210 @@ TEST_F (WorkoutIntegrationTest, MrcReadFileMissingHeaderReturnsError)
       << "Should return error for MRC file without header section";
   ASSERT_EQ (result.error (), "No token section found.")
       << "Error should come from TextHandler::readFile";
+}
+
+// ============================================================================
+// FIT Repeat Regression Tests
+// ============================================================================
+// The FIT reader used to derive Repeat.begin/end from the flat step index
+// instead of the parent-anchored coordinate system (-1 = parent, 0..n-1 =
+// sub-intervals). Any file whose repeated parent was not the first interval
+// made Interval::addRepeat throw, and the by-value catch reduced the reason
+// to "std::exception".
+
+TEST_F (WorkoutIntegrationTest, FitRepeatAfterFirstIntervalRoundTrip)
+{
+  // Regression test for the Schwelle.fit failure: warmup first, then a
+  // repeated parent with one sub-interval.
+  Workout workout{ "Schwelle", "3x12 min." };
+  workout.addInterval (Interval{
+      Intensity{ IntensityPair{ powerLow, powerHigh }, IntensityUnit::Watts },
+      warmupDuration });
+  Interval parent{ Intensity{ IntensityPair{ relHigh, relHigh },
+                              IntensityUnit::PercentFTP },
+                   intervalDuration };
+  parent.addSubInterval (Interval{
+      Intensity{ IntensityPair{ relLow, relLow }, IntensityUnit::PercentFTP },
+      intervalDuration });
+  parent.addRepeat (Repeat{ .begin = -1, .end = 0, .times = repeats });
+  workout.addInterval (std::move (parent));
+
+  const std::filesystem::path tempPath{ std::format ("/tmp/workout_test_{}{}",
+                                                     std::rand (), ".fit") };
+  m_tempFiles.push_back (tempPath);
+  const auto saved{ workout.saveFile (tempPath) };
+  ASSERT_TRUE (saved.has_value ())
+      << "Fixture write failed: " << saved.error ();
+
+  const auto result{ openFile (tempPath) };
+  ASSERT_TRUE (result.has_value ())
+      << "Valid FIT file must open: " << result.error ();
+
+  const auto &intervals{ result->getIntervals () };
+  ASSERT_EQ (intervals.size (), std::size_t{ 2 })
+      << "Warmup and repeated parent remain top level";
+  ASSERT_EQ (intervals.front ().getDuration (), warmupDuration);
+
+  const auto &parentInterval{ intervals.back () };
+  ASSERT_EQ (parentInterval.getDuration (), intervalDuration);
+  ASSERT_EQ (parentInterval.getSubIntervals ().size (), std::size_t{ 1 });
+  const auto &parentRepeats{ parentInterval.getRepeats () };
+  ASSERT_EQ (parentRepeats.size (), std::size_t{ 1 });
+  ASSERT_EQ (parentRepeats.front ().begin, std::ptrdiff_t{ -1 })
+      << "Repeat starts at the parent interval";
+  ASSERT_EQ (parentRepeats.front ().end, std::ptrdiff_t{ 0 })
+      << "Repeat covers the single sub-interval";
+  ASSERT_EQ (parentRepeats.front ().times, repeats);
+}
+
+TEST_F (WorkoutIntegrationTest, FitMultipleRepeatBlocksRoundTrip)
+{
+  // Two repeat blocks: the second repeat's flat step index (4) differs from
+  // its collapsed list position (2), so the flat index must be translated.
+  Workout workout{ "DoppelRepeat", "Two repeat blocks." };
+  workout.addInterval (Interval{
+      Intensity{ IntensityPair{ powerLow, powerHigh }, IntensityUnit::Watts },
+      warmupDuration });
+
+  Interval firstParent{ Intensity{ IntensityPair{ relHigh, relHigh },
+                                   IntensityUnit::PercentFTP },
+                        intervalDuration };
+  firstParent.addSubInterval (Interval{
+      Intensity{ IntensityPair{ relLow, relLow }, IntensityUnit::PercentFTP },
+      intervalDuration });
+  firstParent.addRepeat (Repeat{ .begin = -1, .end = 0, .times = repeats });
+  workout.addInterval (std::move (firstParent));
+
+  Interval secondParent{ Intensity{ IntensityPair{ relHigh, relHigh },
+                                    IntensityUnit::PercentFTP },
+                         intervalDuration };
+  secondParent.addSubInterval (Interval{
+      Intensity{ IntensityPair{ relLow, relLow }, IntensityUnit::PercentFTP },
+      intervalDuration });
+  secondParent.addRepeat (Repeat{ .begin = -1, .end = 0, .times = repeats });
+  workout.addInterval (std::move (secondParent));
+
+  const std::filesystem::path tempPath{ std::format ("/tmp/workout_test_{}{}",
+                                                     std::rand (), ".fit") };
+  m_tempFiles.push_back (tempPath);
+  const auto saved{ workout.saveFile (tempPath) };
+  ASSERT_TRUE (saved.has_value ())
+      << "Fixture write failed: " << saved.error ();
+
+  const auto result{ openFile (tempPath) };
+  ASSERT_TRUE (result.has_value ())
+      << "Valid FIT file with two repeat blocks must open: "
+      << result.error ();
+
+  const auto &intervals{ result->getIntervals () };
+  ASSERT_EQ (intervals.size (), std::size_t{ 3 });
+  ASSERT_EQ (intervals[1].getSubIntervals ().size (), std::size_t{ 1 });
+  ASSERT_EQ (intervals[1].getRepeats ().size (), std::size_t{ 1 });
+  ASSERT_EQ (intervals[1].getRepeats ().front ().times, repeats);
+  ASSERT_EQ (intervals[2].getSubIntervals ().size (), std::size_t{ 1 });
+  ASSERT_EQ (intervals[2].getRepeats ().size (), std::size_t{ 1 });
+  ASSERT_EQ (intervals[2].getRepeats ().front ().times, repeats);
+}
+
+// ============================================================================
+// Exception Propagation Tests
+// ============================================================================
+// Exceptions thrown inside the read chain must surface with their exact
+// message; catching them by value used to slice them to "std::exception".
+
+TEST_F (WorkoutIntegrationTest, FitZeroRepeatsExceptionMessageReachesCaller)
+{
+  // A repeat step with zero repetitions violates the Interval::addRepeat
+  // precondition; its exception must reach the caller unchanged.
+  const std::filesystem::path tempPath{ std::format ("/tmp/workout_test_{}{}",
+                                                     std::rand (), ".fit") };
+  m_tempFiles.push_back (tempPath);
+
+  // std::ios::in is required for the encoder to calculate the file CRC.
+  std::fstream fileStream{ tempPath, std::ios::in | std::ios::out
+                                         | std::ios::binary
+                                         | std::ios::trunc };
+  ASSERT_TRUE (fileStream.is_open ());
+  fit::Encode encoder{ fit::ProtocolVersion::V20 };
+  encoder.Open (fileStream);
+
+  fit::FileIdMesg fileId;
+  fileId.SetManufacturer (FIT_MANUFACTURER_DEVELOPMENT);
+  fileId.SetType (FIT_FILE_WORKOUT);
+  fileId.SetProduct (1);
+  constexpr long fixedTimeCreated{ 1167609600 };
+  fileId.SetTimeCreated (fixedTimeCreated);
+  encoder.Write (fileId);
+
+  fit::WorkoutStepMesg parentStep;
+  parentStep.SetIntensity (FIT_INTENSITY_ACTIVE);
+  parentStep.SetDurationType (FIT_WKT_STEP_DURATION_TIME);
+  constexpr uint32_t msecPerSec{ 1000 };
+  parentStep.SetDurationValue (warmupDuration.count () * msecPerSec);
+  parentStep.SetTargetType (FIT_WKT_STEP_TARGET_POWER);
+  parentStep.SetCustomTargetPowerLow (powerLow);
+  parentStep.SetCustomTargetPowerHigh (powerHigh);
+  parentStep.SetMessageIndex (0);
+  encoder.Write (parentStep);
+
+  fit::WorkoutStepMesg repeatStep;
+  repeatStep.SetDurationType (FIT_WKT_STEP_DURATION_REPEAT_UNTIL_STEPS_CMPLT);
+  repeatStep.SetDurationValue (0);
+  repeatStep.SetTargetValue (0);
+  repeatStep.SetMessageIndex (1);
+  encoder.Write (repeatStep);
+
+  // FIT_BOOL true is 1; the SDK does not export it through the module.
+  constexpr int encodeSucceeded{ 1 };
+  ASSERT_EQ (static_cast<int> (encoder.Close ()), encodeSucceeded);
+
+  const auto result{ openFile (tempPath) };
+  ASSERT_FALSE (result.has_value ())
+      << "Repeat with zero repetitions must fail";
+  ASSERT_EQ (result.error (), "Repeat::times must be at least 1.")
+      << "The exception message must survive, not 'std::exception'";
+}
+
+TEST_F (WorkoutIntegrationTest, FitUndecodableFileReturnsDecodeReason)
+{
+  // Garbage content makes the SDK throw during decode; the reason must reach
+  // the caller instead of a sliced "std::exception".
+  const std::filesystem::path tempPath{ createTempFile (
+      "This is not a FIT file at all.", ".fit") };
+  const auto result{ openFile (tempPath) };
+
+  ASSERT_FALSE (result.has_value ()) << "Garbage content must fail to decode";
+  ASSERT_NE (result.error (), "std::exception")
+      << "The SDK exception message must survive";
+  ASSERT_FALSE (result.error ().empty ())
+      << "The decode failure needs a reason";
+}
+
+TEST_F (WorkoutIntegrationTest, PlanZeroRepeatTimesReturnsError)
+{
+  // REPEAT=0 violates the Interval::addRepeat precondition; the plan reader
+  // must forward the exception reason instead of swallowing it.
+  const std::string invalidRepeatContent{ std::format (
+      "=HEADER=\n"
+      "NAME={}\n"
+      "DURATION={}\n"
+      "\n=STREAM=\n"
+      "\n=INTERVAL=\n"
+      "REPEAT=0\n"
+      "\n=SUBINTERVAL=\n"
+      "PWR_LO={}\n"
+      "PWR_HI={}\n"
+      "MESG_DURATION_SEC>={}?EXIT\n",
+      workoutName, std::to_string (intervalDuration.count ()), powerLow,
+      powerHigh, intervalDuration.count ()) };
+  const std::filesystem::path tempPath{ createTempFile (invalidRepeatContent,
+                                                        ".plan") };
+  const auto result{ openFile (tempPath) };
+
+  ASSERT_FALSE (result.has_value ()) << "REPEAT=0 must produce an error";
+  ASSERT_NE (result.error ().find ("Repeat::times must be at least 1."),
+             std::string::npos)
+      << "Error should carry the exception reason";
 }
 
 // ============================================================================
