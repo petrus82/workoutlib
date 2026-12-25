@@ -32,7 +32,13 @@ write_basic_package_version_file(
 )
 
 # Configuration switches
-set(TESTING ON)
+# Build tests only when workoutlib is the top-level project; as a subdirectory
+# its own `Tests` target would collide with the consumer's test binaries.
+if(PROJECT_IS_TOP_LEVEL)
+  set(TESTING ON)
+else()
+  set(TESTING OFF)
+endif()
 message("Testing: ${TESTING}")
 
 find_package(GarminFit REQUIRED)
@@ -75,6 +81,7 @@ message("Module files: ${MODULE_FILES}")
 
 set(BASE_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_CURRENT_BINARY_DIR}
 )
 
 message("Base dirs: ${BASE_DIRS}")
@@ -90,6 +97,13 @@ endif()
 add_library(${PROJECT_NAME} ${LIBRARY_TYPE} 
   ${SOURCE_FILES}
 )
+
+# Namespaced alias so consumers can link workoutlib::workoutlib when workoutlib
+# is used via add_subdirectory (the namespaced name otherwise only exists via
+# the install/export mechanism).
+if(NOT TARGET workoutlib::workoutlib)
+  add_library(workoutlib::workoutlib ALIAS workoutlib)
+endif()
 
 target_sources(${PROJECT_NAME}
 
