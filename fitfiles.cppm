@@ -451,17 +451,20 @@ public:
             static_cast<std::ptrdiff_t> (msg.GetDurationValue ()),
           };
 
-          auto parentPositionIt{ std::find (
-              m_outer->m_flatStepIndices.begin (),
-              m_outer->m_flatStepIndices.end (), repeat_from) };
+          auto parentPositionIt{
+            std::find (m_outer->m_flatStepIndices.begin (),
+                       m_outer->m_flatStepIndices.end (), repeat_from),
+          };
           if (parentPositionIt == m_outer->m_flatStepIndices.end ())
             {
               return std::unexpected (std::format (
                   "Invalid repeat message. No interval at index {}",
                   repeat_from));
             }
-          const auto parentPosition{ std::distance (
-              m_outer->m_flatStepIndices.begin (), parentPositionIt) };
+          const auto parentPosition{
+            std::distance (m_outer->m_flatStepIndices.begin (),
+                           parentPositionIt),
+          };
 
           // - Move the following intervals to be Subintervals of the parent.
           std::vector<Interval>::iterator parentInterval

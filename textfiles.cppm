@@ -711,10 +711,6 @@ export auto blockEncode (std::vector<Interval> &intervals)
                         .in1
                   };
 
-                  const auto allRepeats{
-                    std::ranges::subrange (repeatBegin, repeatEnd),
-                  };
-
                   const auto repeatLength{
                     std::ranges::distance (repeatBegin, repeatEnd),
                   };
@@ -722,11 +718,6 @@ export auto blockEncode (std::vector<Interval> &intervals)
                   const auto parentInterval{
                     intervals.begin ()
                         + (std::ssize (intervals) - startIndex - repeatLength),
-                  };
-
-                  const auto lastRepeat{
-                    intervals.begin ()
-                        + (std::ssize (intervals) - startIndex - 1),
                   };
 
                   const auto times{
@@ -902,6 +893,11 @@ private:
                            << subInterval.getIntensity ().getTarget (
                                   Level::High)
                            << "\n";
+                    // The carry to the next subinterval is intentional: the
+                    // timeline is continuous across intervals, so each
+                    // subinterval starts where the previous one ended. The
+                    // final write is never read because the loop has ended.
+                    // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
                     startTime = endTime;
                   });
           });
