@@ -34,7 +34,9 @@ write_basic_package_version_file(
 # Configuration switches
 # Build tests only when workoutlib is the top-level project; as a subdirectory
 # its own `Tests` target would collide with the consumer's test binaries.
-if(PROJECT_IS_TOP_LEVEL)
+# Windows is excluded: the test binary needs gtest, libmd and the Java-based
+# FitCSVTool, none of which are part of the Windows toolchain.
+if(PROJECT_IS_TOP_LEVEL AND NOT WIN32)
   set(TESTING ON)
 else()
   set(TESTING OFF)
@@ -43,8 +45,12 @@ message("Testing: ${TESTING}")
 
 find_package(GarminFit REQUIRED)
 
-find_library(libmd_LIBRARY NAMES libmd.so PATHS /usr/lib/)
-message ("Found libmd at ${libmd_LIBRARY}.")
+# libmd provides the hash functions used by the test-only sha256 module; the
+# library itself does not need it.
+if(NOT WIN32)
+  find_library(libmd_LIBRARY NAMES libmd.so PATHS /usr/lib/)
+  message ("Found libmd at ${libmd_LIBRARY}.")
+endif()
 
 set(LIBRARY_TYPE SHARED)
 
@@ -66,7 +72,6 @@ file (GLOB MODULE_FILES
   fileconcept.cppm
   textfiles.cppm
   fitfiles.cppm
-  sha256.cppm
   locale.cppm
   intensity.cppm
   interval.cppm
@@ -123,7 +128,6 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   Garmin::GarminFit
-  ${libmd_LIBRARY}
 )
 
 
@@ -172,7 +176,9 @@ target_sources(Tests
   PUBLIC
     FILE_SET CXX_MODULES
     BASE_DIRS ${BASE_DIRS}
-    FILES ${MODULE_FILES}
+    # sha256 is a test-only module (it needs libmd); the library does not
+    # export it.
+    FILES ${MODULE_FILES} sha256.cppm
 )
 get_target_property(_all_sets workoutlib CXX_MODULE_SETS)
 get_target_property(_public_sets workoutlib INTERFACE_CXX_MODULE_SETS)
