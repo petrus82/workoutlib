@@ -55,8 +55,10 @@ using FileTypeReturn = std::expected<FileType, std::string>;
 
 export constexpr FileTypeReturn getFileType (const std::filesystem::path &file)
 {
-  const auto *const it = std::find (fileextensions.begin (),
-                                    fileextensions.end (), file.extension ());
+  // The iterator must not be assumed to be a pointer (MSVC STL uses a class
+  // type); the comparison below and std::distance work for any iterator.
+  const auto it = std::find (fileextensions.begin (), fileextensions.end (),
+                             file.extension ());
   if (it == fileextensions.end ())
     {
       return std::unexpected (std::format (
