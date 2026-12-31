@@ -84,7 +84,7 @@ export constexpr auto processContent (std::string_view fileContent,
   return std::pair{ workout, intervals };
 }
 
-export constexpr std::expected<std::ifstream, std::string>
+export std::expected<std::ifstream, std::string>
 getFileStream (const std::filesystem::path &file) noexcept
 {
   std::ifstream filestream (file, std::ios::binary);

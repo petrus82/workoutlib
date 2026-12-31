@@ -294,7 +294,7 @@ private:
    * @param ftp The FTP value in watts.
    * @return constexpr uint8_t The corresponding power zone (PWZ).
    */
-  static constexpr std::expected<uint8_t, std::string>
+  static std::expected<uint8_t, std::string>
   convertToPowerZone (uint16_t intensity, IntensityUnit unit) noexcept
   {
     PowerType ftp{ TrainingData::instance ().getFtp () };
@@ -390,7 +390,7 @@ private:
 
    * @return constexpr uint8_t The corresponding heart rate zone (HRZ).
    */
-  static constexpr std::expected<uint8_t, std::string>
+  static std::expected<uint8_t, std::string>
   convertToHeartRateZone (uint8_t intensity, IntensityUnit unit) noexcept
   {
     HrType maxHeartRate{ TrainingData::instance ().getMaxHeartRate () };
