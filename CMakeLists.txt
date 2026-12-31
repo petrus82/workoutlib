@@ -112,6 +112,13 @@ add_library(${PROJECT_NAME} ${LIBRARY_TYPE}
   ${SOURCE_FILES}
 )
 
+# MinGW's CMake names shared libraries Unix-style (libworkoutlib.dll); the
+# editor's CI, packaging verification and docs expect the MSVC-style name
+# workoutlib.dll. Pin it for all Windows compilers.
+if(WIN32)
+  set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "")
+endif()
+
 # Namespaced alias so consumers can link workoutlib::workoutlib when workoutlib
 # is used via add_subdirectory (the namespaced name otherwise only exists via
 # the install/export mechanism).
