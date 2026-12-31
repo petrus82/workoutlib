@@ -151,7 +151,7 @@ public:
   Intervals &&getIntervals () { return std::move (m_intervals); }
 
   // public testing Interface
-  constexpr auto getFileHeader () { return getFileID (); }
+  auto getFileHeader () { return getFileID (); }
   intervalReturn getInterval (const fit::WorkoutStepMesg &msg)
   { return m_listener.getFitInterval (msg); }
   void processMesg (fit::Mesg mesg) { m_listener.OnMesg (mesg); }
@@ -166,7 +166,7 @@ public:
   }
   std::string_view getErrMsg () const { return m_listener.errMesg; }
 
-  constexpr fit::FileIdMesg getFileID ()
+  fit::FileIdMesg getFileID ()
   {
     // FileID
     fit::FileIdMesg fileID;
@@ -560,9 +560,8 @@ public:
     // No, this method cannot be static because
     // ftp/maxHeartRate are needed
     // NOLINTNEXTLINE
-    constexpr void applyIntensity (Interval &interval, uint16_t intensity,
-                                   IntensityUnit unit,
-                                   Level level = Level::Low)
+    void applyIntensity (Interval &interval, uint16_t intensity,
+                         IntensityUnit unit, Level level = Level::Low)
     {
       if (unit == IntensityUnit::Watts)
         {

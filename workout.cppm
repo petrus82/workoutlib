@@ -159,50 +159,49 @@ public:
               }
           });
   }
-  constexpr void addInterval (Interval &&interval)
+  void addInterval (Interval &&interval)
   {
     invalidateStats ();
     m_intervals.emplace_back (std::move (interval));
   }
 
-  constexpr void setIntervals (Intervals &&intervals)
+  void setIntervals (Intervals &&intervals)
   {
     invalidateStats ();
     m_intervals.clear ();
     m_intervals = std::move (intervals);
   }
 
-  constexpr void removeIntervals (const Intervals::iterator &from,
-                                  // NOLINTNEXTLINE
-                                  const Intervals::iterator &to)
+  void removeIntervals (const Intervals::iterator &from,
+                        // NOLINTNEXTLINE
+                        const Intervals::iterator &to)
   {
     invalidateStats ();
     m_intervals.erase (from, to);
   }
 
-  constexpr std::string getName () const { return m_workoutName; }
+  std::string getName () const { return m_workoutName; }
 
-  constexpr void setName (std::string_view name) { m_workoutName = name; }
+  void setName (std::string_view name) { m_workoutName = name; }
 
-  constexpr std::string getNotes () const { return m_notes; }
+  std::string getNotes () const { return m_notes; }
 
-  constexpr void setNotes (std::string_view notes) { m_notes = notes; }
+  void setNotes (std::string_view notes) { m_notes = notes; }
 
-  static constexpr uint16_t getFtp ()
-  { return TrainingData::instance ().getFtp (); }
+  static uint16_t getFtp () { return TrainingData::instance ().getFtp (); }
 
-  static constexpr void setFtp (uint16_t ftp) { Workouts::setFtp (ftp); }
+  static void setFtp (uint16_t ftp) { Workouts::setFtp (ftp); }
 
-  static constexpr uint8_t getMaxHeartRate ()
+  static uint8_t getMaxHeartRate ()
   { return TrainingData::instance ().getMaxHeartRate (); }
 
-  static constexpr void setMaxHeartRate (uint8_t heartRate)
+  static void setMaxHeartRate (uint8_t heartRate)
   { Workouts::setMaxHeartRate (heartRate); }
 
-  static constexpr uint8_t getMinHeartRate ()
+  static uint8_t getMinHeartRate ()
   { return TrainingData::instance ().getMinHeartRate (); }
 
-  static constexpr void setMinHeartRate (uint8_t heartRate)
+  static void setMinHeartRate (uint8_t heartRate)
   { Workouts::setMinHeartRate (heartRate); }
 
   // The view is recalculated in cbegin because mutations inside Interval

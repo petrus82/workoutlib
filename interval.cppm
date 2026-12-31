@@ -503,7 +503,7 @@ public:
         std::equal (m_intervals.begin (), m_intervals.end (),
                     rhs.m_intervals.begin ());
   }
-  constexpr bool operator() (const Interval &lhs, const Interval &rhs) const
+  bool operator() (const Interval &lhs, const Interval &rhs) const
   {
     std::println ("Intensity {} vs. {} is {}", *m_intensity->getWatts (),
                   *rhs.m_intensity->getWatts (),
