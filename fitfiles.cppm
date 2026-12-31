@@ -626,8 +626,6 @@ private:
   std::vector<std::ptrdiff_t> m_flatStepIndices;
   // Number of workout_step messages seen so far; the next flat step index.
   std::ptrdiff_t m_stepCount{};
-  uint16_t m_ftp{};
-  uint8_t m_maxHeartRate{};
 };
 }; // namespace fitFiles
 }; // namespace Workouts

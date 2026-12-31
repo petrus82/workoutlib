@@ -84,6 +84,15 @@ file (GLOB MODULE_FILES
 list(APPEND MODULE_FILES "${CMAKE_CURRENT_BINARY_DIR}/workoutlibconfig.cppm")
 message("Module files: ${MODULE_FILES}")
 
+# fit_profile.cppm is generated from the Garmin FIT SDK headers, which declare
+# a few scalar-returning functions with a top-level 'const' that has no effect;
+# clang flags that under -Wextra. The generated file is not ours to edit, so
+# suppress that single diagnostic for it (targeted, justified).
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+  set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/fit_profile.cppm"
+    PROPERTIES COMPILE_OPTIONS "-Wno-ignored-qualifiers")
+endif()
+
 set(BASE_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${CMAKE_CURRENT_BINARY_DIR}
