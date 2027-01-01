@@ -25,8 +25,8 @@ import std.compat;
  * Wahoo Plan, Erg and MRC files.
  *
  * Core Components:
- * * **`Workout`**: Contains workout name, workout notes, the Training Stress
- * Score (TSS) and a collection of `Interval`s.
+ * * **`Workout`**: Contains workout name, workout notes, the Bike Stress
+ * Score and a collection of `Interval`s.
  * * **`Interval`**: Defines the duration, intensity, and optional repetition
  * structure of a single training segment, supporting nested sub-intervals.
  *
@@ -106,19 +106,21 @@ export class Workout;
 
 using WorkoutReturn = std::expected<Workout, std::string>;
 using StatsPair = std::pair<uintType, uintType>;
-using IntensityFactorPair = std::pair<double, double>;
+using BikeIntensityPair = std::pair<double, double>;
 
 constexpr std::string_view msgNoFtp{
   "Please provide a valid ftp or maxHeartRate "
   "first before setting power or heartrate"
 };
-constexpr std::string_view msgEmpty{ "No intervals to calculate the TSS." };
+constexpr std::string_view msgEmpty{
+  "No intervals to calculate the Bike Stress Score."
+};
 constexpr std::string_view msgNoIntensity{
   "Please provide an intensity for every interval before "
-  "calculating the TSS."
+  "calculating the Bike Stress Score."
 };
 constexpr std::string_view msgNotPower{
-  "The TSS can only be calculated from power intervals, "
+  "The Bike Stress Score can only be calculated from power intervals, "
   "not heart rate intervals."
 };
 constexpr std::string_view msgTooExtreme{
@@ -287,42 +289,45 @@ public:
   }
 
   /**
-   * @brief Calculates the workout's Training Stress Score (TSS).
+   * @brief Calculates the workout's Bike Stress Score.
    *
-   * TSS = (totalDuration · NP · IF) / (FTP · secInHour) · 100,
-   * where IF = NP / FTP, which simplifies to
-   * IF² · totalDuration / secInHour · 100.
+   * Bike Stress Score = (totalDuration · NP · Bike Intensity) /
+   * (FTP · secInHour) · 100, where Bike Intensity = NP / FTP, which
+   * simplifies to Bike Intensity² · totalDuration / secInHour · 100.
    *
    * @param level Intensity level used to evaluate each interval's power.
-   * @return The TSS or an error message if the workout cannot be evaluated.
+   * @return The Bike Stress Score or an error message if the workout
+   * cannot be evaluated.
    */
-  [[nodiscard]] uintReturn getTSS (Level level = Level::Low)
+  [[nodiscard]] uintReturn getBikeStressScore (Level level = Level::Low)
   {
     return computeStats ().transform (
         [this, level]
           {
-            const auto &tss{ m_tss.value () };
-            return level == Level::Low ? tss.first : tss.second;
+            const auto &bikeStressScore{ m_bikeStressScore.value () };
+            return level == Level::Low ? bikeStressScore.first
+                                       : bikeStressScore.second;
           });
   }
 
   /**
-   * @brief Calculates the workout's intensity factor.
+   * @brief Calculates the workout's Bike Intensity.
    *
-   * The intensity factor is the ratio of the normalized power to the
-   * FTP: IF = NP / FTP. Together with the duration it determines the
-   * TSS (TSS = IF² · totalDuration / secInHour · 100).
+   * The Bike Intensity is the ratio of the normalized power to the
+   * FTP: Bike Intensity = NP / FTP. Together with the duration it
+   * determines the Bike Stress Score (Bike Stress Score =
+   * Bike Intensity² · totalDuration / secInHour · 100).
    *
    * @param level Intensity level used to evaluate each interval's power.
-   * @return The intensity factor, or an error message if the workout
+   * @return The Bike Intensity, or an error message if the workout
    * cannot be evaluated.
    */
-  [[nodiscard]] doubleReturn getIntensityFactor (Level level = Level::Low)
+  [[nodiscard]] doubleReturn getBikeIntensity (Level level = Level::Low)
   {
     return computeStats ().transform (
         [this, level]
           {
-            const auto &factor{ m_intensityFactor.value () };
+            const auto &factor{ m_bikeIntensity.value () };
             return level == Level::Low ? factor.first : factor.second;
           });
   }
@@ -409,24 +414,25 @@ private:
   }
 
   /**
-   * @brief Computes the workout's normalized power, intensity factor and TSS
-   * for both levels and caches the results until the intervals change.
+   * @brief Computes the workout's normalized power, Bike Intensity and
+   * Bike Stress Score for both levels and caches the results until the
+   * intervals change.
    *
    * Formulas, per level:
    * - Normalized power: NP = (Σ P⁴·t / Σt)^(1/4), where P is the
    *   interval's power in watts and t its duration in seconds
-   * - Intensity factor: IF = NP / FTP
-   * - Training stress score: TSS = (totalDuration · NP · IF) /
+   * - Bike Intensity = NP / FTP
+   * - Bike Stress Score = (totalDuration · NP · Bike Intensity) /
    *   (FTP · secInHour) · 100, which simplifies to
-   *   IF² · totalDuration / secInHour · 100.
+   *   Bike Intensity² · totalDuration / secInHour · 100.
    *
    * Both levels are validated against the same limits; if either level
    * fails, the whole computation fails and nothing is cached.
    */
   [[nodiscard]] voidReturn computeStats ()
   {
-    if (m_normalized.has_value () && m_tss.has_value ()
-        && m_intensityFactor.has_value ())
+    if (m_normalized.has_value () && m_bikeStressScore.has_value ()
+        && m_bikeIntensity.has_value ())
       {
         return {};
       }
@@ -472,36 +478,41 @@ private:
     const uintType normalizedHigh{
       static_cast<uintType> (std::round (npHigh)),
     };
-    // IF = NP / FTP
-    const long double ifLow{ npLow / ftp };
-    const long double ifHigh{ npHigh / ftp };
-    // TSS = (totalDuration · NP · IF) / (FTP · secInHour) · 100,
-    // which simplifies to IF² · totalDuration / secInHour · 100
-    constexpr int tssScale{ 100 };
-    const long double tssLow{
-      std::pow (ifLow, 2L) * totalDuration / secInHour * tssScale,
+    // Bike Intensity = NP / FTP
+    const long double bikeIntensityLow{ npLow / ftp };
+    const long double bikeIntensityHigh{ npHigh / ftp };
+    // Bike Stress Score = (totalDuration · NP · Bike Intensity) /
+    // (FTP · secInHour) · 100, which simplifies to
+    // Bike Intensity² · totalDuration / secInHour · 100
+    constexpr int bikeStressScoreScale{ 100 };
+    const long double bikeStressScoreLow{
+      std::pow (bikeIntensityLow, 2L) * totalDuration / secInHour
+          * bikeStressScoreScale,
     };
-    const long double tssHigh{
-      std::pow (ifHigh, 2L) * totalDuration / secInHour * tssScale,
+    const long double bikeStressScoreHigh{
+      std::pow (bikeIntensityHigh, 2L) * totalDuration / secInHour
+          * bikeStressScoreScale,
     };
-    constexpr int maxTss{ std::numeric_limits<uintType>::max () };
-    if (tssLow > maxTss || tssHigh > maxTss)
+    constexpr int maxBikeStressScore{ std::numeric_limits<uintType>::max () };
+    if (bikeStressScoreLow > maxBikeStressScore
+        || bikeStressScoreHigh > maxBikeStressScore)
       {
         return std::unexpected (std::string (msgTooExtreme));
       }
     m_normalized = { normalizedLow, normalizedHigh };
-    m_tss = { static_cast<uintType> (std::round (tssLow)),
-              static_cast<uintType> (std::round (tssHigh)) };
-    m_intensityFactor
-        = { static_cast<double> (ifLow), static_cast<double> (ifHigh) };
+    m_bikeStressScore
+        = { static_cast<uintType> (std::round (bikeStressScoreLow)),
+            static_cast<uintType> (std::round (bikeStressScoreHigh)) };
+    m_bikeIntensity = { static_cast<double> (bikeIntensityLow),
+                        static_cast<double> (bikeIntensityHigh) };
     return {};
   }
 
   void invalidateStats ()
   {
     m_normalized = std::nullopt;
-    m_tss = std::nullopt;
-    m_intensityFactor = std::nullopt;
+    m_bikeStressScore = std::nullopt;
+    m_bikeIntensity = std::nullopt;
   }
 
 private:
@@ -517,8 +528,8 @@ private:
             std::ranges::ref_view<const Intervals>{ m_intervals }),
       };
   std::optional<StatsPair> m_normalized;
-  std::optional<StatsPair> m_tss;
-  std::optional<IntensityFactorPair> m_intensityFactor;
+  std::optional<StatsPair> m_bikeStressScore;
+  std::optional<BikeIntensityPair> m_bikeIntensity;
 };
 
 EXPORT_TEST [[nodiscard]] WorkoutReturn

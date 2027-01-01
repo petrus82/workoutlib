@@ -760,14 +760,14 @@ TEST_F (WorkoutIntegrationTest, PlanZeroRepeatTimesReturnsError)
 }
 
 // ============================================================================
-// Test Fixture: TssTest
+// Test Fixture: BikeStressScoreTest
 // ============================================================================
 
 /**
- * @brief Test fixture for the TSS, normalized power and intensity factor
- * calculations.
+ * @brief Test fixture for the Bike Stress Score, normalized power and
+ * Bike Intensity calculations.
  */
-class TssTest : public ::testing::Test
+class BikeStressScoreTest : public ::testing::Test
 {
 protected:
   static constexpr uint16_t maxWatts{ 2000 };
@@ -784,47 +784,49 @@ protected:
   Workout workout;
 };
 
-TEST_F (TssTest, TSS100)
+TEST_F (BikeStressScoreTest, BikeStressScore100)
 {
   workout.addInterval (
       Interval{ Intensity{ fullFtpPercent, IntensityUnit::PercentFTP }, 1h });
 
-  const auto tss{ workout.getTSS () };
-  ASSERT_TRUE (tss.has_value ()) << tss.error ();
-  EXPECT_EQ (tss.value (), 100);
+  const auto bikeStressScore{ workout.getBikeStressScore () };
+  ASSERT_TRUE (bikeStressScore.has_value ()) << bikeStressScore.error ();
+  EXPECT_EQ (bikeStressScore.value (), 100);
 
   const auto normalized{ workout.getNormalizedPower () };
   EXPECT_EQ (normalized.value (), ftp);
 }
 
-TEST_F (TssTest, TSS1)
+TEST_F (BikeStressScoreTest, BikeStressScore1)
 {
   workout.addInterval (
       Interval{ Intensity{ fullFtpPercent, IntensityUnit::PercentFTP }, 36s });
 
-  const auto tss{ workout.getTSS () };
-  ASSERT_TRUE (tss.has_value ()) << tss.error ();
-  EXPECT_EQ (tss.value (), 1);
+  const auto bikeStressScore{ workout.getBikeStressScore () };
+  ASSERT_TRUE (bikeStressScore.has_value ()) << bikeStressScore.error ();
+  EXPECT_EQ (bikeStressScore.value (), 1);
 }
 
-TEST_F (TssTest, TssUpperBound)
+TEST_F (BikeStressScoreTest, BikeStressScoreUpperBound)
 {
   workout.addInterval (
       Interval{ Intensity{ maxWatts, IntensityUnit::Watts }, maxDuration });
 
-  const auto tss{ workout.getTSS () };
-  ASSERT_TRUE (tss.has_value ()) << tss.error ();
-  // IF = 2000 / 300, TSS = IF² · 36000 / 3600 · 100 = 44444.44 -> 44444
-  EXPECT_EQ (tss.value (), 44444);
+  const auto bikeStressScore{ workout.getBikeStressScore () };
+  ASSERT_TRUE (bikeStressScore.has_value ()) << bikeStressScore.error ();
+  // Bike Intensity = 2000 / 300, Bike Stress Score = Bike Intensity² ·
+  // 36000 / 3600 · 100 = 44444.44 -> 44444
+  EXPECT_EQ (bikeStressScore.value (), 44444);
 }
 
-TEST_F (TssTest, RepeatedShortTests)
+TEST_F (BikeStressScoreTest, RepeatedShortTests)
 {
   Workout workout;
   // 2 x (45s @ 110% FTP / 20s @ 90% FTP) with FTP = 300 W:
-  // NP = (Σ P⁴·t / Σt)^(1/4) = 315 W, IF = NP / FTP = 1.05,
-  // TSS = IF² · 130 / 3600 · 100 = 4. (The average power is 311.5 W, so NP
-  // differs measurably from the plain average.)
+  // NP = (Σ P⁴·t / Σt)^(1/4) = 315 W, Bike Intensity = NP / FTP = 1.05,
+  // Bike Stress Score = Bike Intensity² · 130 / 3600 · 100 = 4. (The
+  // average power is 311.5 W, so NP differs measurably from the plain
+  // average.)
   Interval interval{ Intensity{ hardFtpPercent, IntensityUnit::PercentFTP },
                      45s };
   interval.addSubInterval (
@@ -835,126 +837,129 @@ TEST_F (TssTest, RepeatedShortTests)
   const auto np{ workout.getNormalizedPower () };
   ASSERT_TRUE (np.has_value ()) << np.error ();
   EXPECT_EQ (np.value (), 315U);
-  const auto tss{ workout.getTSS () };
-  ASSERT_TRUE (tss.has_value ()) << tss.error ();
-  EXPECT_EQ (tss.value (), 4U);
-  const auto intensityFactor{ workout.getIntensityFactor () };
-  ASSERT_TRUE (intensityFactor.has_value ()) << intensityFactor.error ();
-  EXPECT_NEAR (intensityFactor.value (), 1.05, 0.001);
+  const auto bikeStressScore{ workout.getBikeStressScore () };
+  ASSERT_TRUE (bikeStressScore.has_value ()) << bikeStressScore.error ();
+  EXPECT_EQ (bikeStressScore.value (), 4U);
+  const auto bikeIntensity{ workout.getBikeIntensity () };
+  ASSERT_TRUE (bikeIntensity.has_value ()) << bikeIntensity.error ();
+  EXPECT_NEAR (bikeIntensity.value (), 1.05, 0.001);
 }
 
-TEST_F (TssTest, HighLevelUsesTheHighTargetValue)
+TEST_F (BikeStressScoreTest, HighLevelUsesTheHighTargetValue)
 {
   Workout workout;
   workout.addInterval (Interval{
       Intensity{ IntensityPair{ ftp, twiceFtpWatts }, IntensityUnit::Watts },
       3600s });
 
-  const auto tss{ workout.getTSS (Level::High) };
-  ASSERT_TRUE (tss.has_value ()) << tss.error ();
-  // High level: NP = 600 W, IF = 2, TSS = 2² · 3600 / 3600 · 100 = 400
-  EXPECT_EQ (tss.value (), 400);
+  const auto bikeStressScore{ workout.getBikeStressScore (Level::High) };
+  ASSERT_TRUE (bikeStressScore.has_value ()) << bikeStressScore.error ();
+  // High level: NP = 600 W, Bike Intensity = 2, Bike Stress Score =
+  // 2² · 3600 / 3600 · 100 = 400
+  EXPECT_EQ (bikeStressScore.value (), 400);
 }
 /*
-TEST_F (TssTest, ExactlyTenPercentOfFtpIsStillValid)
+TEST_F (BikeStressScoreTest, ExactlyTenPercentOfFtpIsStillValid)
 {
   const auto workout {makeWorkout (ftp / 10, 3600s)};
 
-  const auto tss {workout.getTSS ()};
-  ASSERT_TRUE (tss.has_value ()) << tss.error ();
-  EXPECT_EQ (tss.value (), 10);
+  const auto bikeStressScore {workout.getBikeStressScore ()};
+  ASSERT_TRUE (bikeStressScore.has_value ()) << bikeStressScore.error ();
+  EXPECT_EQ (bikeStressScore.value (), 10);
 }
 
-TEST_F (TssTest, MoreThanMaxWattsIsRejected)
+TEST_F (BikeStressScoreTest, MoreThanMaxWattsIsRejected)
 {
   const auto workout {makeWorkout (maxWatts + 1, 3600s)};
 
-  const auto tss {workout.getTSS ()};
-  ASSERT_FALSE (tss.has_value ());
-  EXPECT_EQ (tss.error (),
+  const auto bikeStressScore {workout.getBikeStressScore ()};
+  ASSERT_FALSE (bikeStressScore.has_value ());
+  EXPECT_EQ (bikeStressScore.error (),
              "That is something even Tadej Pogačar wouldn't survive, "
              "it is called training, not killing!");
 }
 
-TEST_F (TssTest, MoreThanMaxDurationIsRejected)
+TEST_F (BikeStressScoreTest, MoreThanMaxDurationIsRejected)
 {
   const auto workout {makeWorkout (ftp, maxDuration + 1s)};
 
-  const auto tss {workout.getTSS ()};
-  ASSERT_FALSE (tss.has_value ());
-  EXPECT_EQ (tss.error (),
+  const auto bikeStressScore {workout.getBikeStressScore ()};
+  ASSERT_FALSE (bikeStressScore.has_value ());
+  EXPECT_EQ (bikeStressScore.error (),
              "That is something even Tadej Pogačar wouldn't survive, "
              "it is called training, not killing!");
 }
 
-TEST_F (TssTest, LessThanTenPercentOfFtpIsRejected)
+TEST_F (BikeStressScoreTest, LessThanTenPercentOfFtpIsRejected)
 {
   const auto workout {makeWorkout (ftp / 10 - 1, 3600s)};
 
-  const auto tss {workout.getTSS ()};
-  ASSERT_FALSE (tss.has_value ());
-  EXPECT_EQ (tss.error (),
+  const auto bikeStressScore {workout.getBikeStressScore ()};
+  ASSERT_FALSE (bikeStressScore.has_value ());
+  EXPECT_EQ (bikeStressScore.error (),
              "You probably want to train, that is not even relaxing any
 more!");
 }
 
-TEST_F (TssTest, MissingFtpIsRejected)
+TEST_F (BikeStressScoreTest, MissingFtpIsRejected)
 {
   setFtp (0);
   const auto workout {makeWorkout (ftp, 3600s)};
 
-  const auto tss {workout.getTSS ()};
-  ASSERT_FALSE (tss.has_value ());
-  EXPECT_EQ (tss.error (),
+  const auto bikeStressScore {workout.getBikeStressScore ()};
+  ASSERT_FALSE (bikeStressScore.has_value ());
+  EXPECT_EQ (bikeStressScore.error (),
              "Please provide a valid ftp or maxHeartRate "
              "first before setting power or heartrate");
 }
  */
-TEST_F (TssTest, EmptyWorkoutIsRejected)
+TEST_F (BikeStressScoreTest, EmptyWorkoutIsRejected)
 {
   Workout workout;
 
-  const auto tss{ workout.getTSS () };
-  ASSERT_FALSE (tss.has_value ());
-  EXPECT_EQ (tss.error (), "No intervals to calculate the TSS.");
+  const auto bikeStressScore{ workout.getBikeStressScore () };
+  ASSERT_FALSE (bikeStressScore.has_value ());
+  EXPECT_EQ (bikeStressScore.error (),
+             "No intervals to calculate the Bike Stress Score.");
 }
 
-/* TEST_F (TssTest, TssOverflowIsRejected)
+/* TEST_F (BikeStressScoreTest, TssOverflowIsRejected)
 {
   setFtp (1);
   const auto workout {makeWorkout (maxWatts, maxDuration)};
 
-  const auto tss {workout.getTSS ()};
-  ASSERT_FALSE (tss.has_value ());
-  EXPECT_EQ (tss.error (),
+  const auto bikeStressScore {workout.getBikeStressScore ()};
+  ASSERT_FALSE (bikeStressScore.has_value ());
+  EXPECT_EQ (bikeStressScore.error (),
              "That is something even Tadej Pogačar wouldn't survive, "
              "it is called training, not killing!");
 } */
 
-TEST_F (TssTest, IntervalWithoutIntensityIsRejected)
+TEST_F (BikeStressScoreTest, IntervalWithoutIntensityIsRejected)
 {
   Workout workout;
   workout.addInterval (Interval{});
 
-  const auto tss{ workout.getTSS () };
-  ASSERT_FALSE (tss.has_value ());
-  EXPECT_EQ (tss.error (),
+  const auto bikeStressScore{ workout.getBikeStressScore () };
+  ASSERT_FALSE (bikeStressScore.has_value ());
+  EXPECT_EQ (bikeStressScore.error (),
              "Please provide an intensity for every interval before "
-             "calculating the TSS.");
+             "calculating the Bike Stress Score.");
 }
 
-TEST_F (TssTest, HeartRateIntervalIsRejected)
+TEST_F (BikeStressScoreTest, HeartRateIntervalIsRejected)
 {
   Workout workout;
   workout.addInterval (
       Interval{ Intensity{ heartRateBpm, IntensityUnit::HeartRateBPM },
                 std::chrono::seconds{ secInHour } });
 
-  const auto tss{ workout.getTSS () };
-  ASSERT_FALSE (tss.has_value ());
-  EXPECT_EQ (tss.error (),
-             "The TSS can only be calculated from power intervals, "
-             "not heart rate intervals.");
+  const auto bikeStressScore{ workout.getBikeStressScore () };
+  ASSERT_FALSE (bikeStressScore.has_value ());
+  EXPECT_EQ (
+      bikeStressScore.error (),
+      "The Bike Stress Score can only be calculated from power intervals, "
+      "not heart rate intervals.");
 }
 
 /**
